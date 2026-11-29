@@ -11,3 +11,4 @@ data/*.db
 uploads/
 data/model/
 data/models/
+data/handwriting/

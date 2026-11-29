@@ -1,0 +1,43 @@
+# Handwriting-first medicine extraction (Phase H1).
+#
+# Everything is off by default. The typed pipeline remains the safe baseline
+# until synthetic handwriting data is generated, a classifier is trained and
+# the flags below are explicitly enabled. All data is synthetic (no PHI).
+handwriting:
+  enabled: false              # master switch for the handwriting OCR path
+  seed: 20261128
+
+  data_dir: data/handwriting
+  images_dir: data/handwriting/images
+  manifest: data/handwriting/samples.json
+  artifact_dir: data/models
+  artifact: data/models/handwriting_medicine.joblib
+  metadata: data/models/handwriting_medicine.json
+  # Minimum classifier probability before a word crop is accepted.
+  min_score: 0.35
+
+  generator:
+    # Handwriting-style fonts are auto-discovered; these are preferred names.
+    preferred_fonts: ["LHANDW.TTF", "FRSCRIPT.TTF", "comic.ttf"]
+    variants_per_name: 120
+    image_size: [220, 72]
+    font_size_range: [34, 52]
+    rotation_degrees: 7
+    noise_sigma: 6.0
+    include_aliases: true
+    validation_fraction: 0.15
+    test_fraction: 0.15
+
+  segmentation:
+    min_word_width: 18
+    min_word_height: 18
+    horizontal_kernel: 12
+    vertical_kernel: 3
+    max_words: 12
+
+  model:
+    method: "hog-logistic-regression"
+    image_size: [64, 64]
+    cell_size: 8
+    orientations: 9
+    C: 4.0

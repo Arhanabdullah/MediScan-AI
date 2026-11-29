@@ -24,7 +24,7 @@ The goal is to build a system that can take a prescription image as input, proce
 
 ## 🎯 Project Objective
 
-The primary objective of MediScan-AI is to develop an AI-assisted system capable of extracting useful information from prescription images.
+The primary objective of MediScan-AI is to develop an AI-assisted system capable of extracting useful information from **handwritten prescription images**, with medicine-name extraction as the first target. Typed prescription OCR remains available as a fallback and comparison baseline.
 
 The system aims to:
 
@@ -42,7 +42,7 @@ The system aims to:
 - Allow the user to confirm or edit uncertain results.
 - Present the final information in a structured and understandable format.
 
-The project will initially focus on **printed prescriptions**. Handwritten prescription recognition can be introduced progressively as the project develops.
+The project's **primary focus is handwritten prescriptions**. A synthetic font-rendered handwriting word-crop classifier is implemented (Phase H1) and documented in `plan/handwriting-plan.md`; it is disabled by default until enabled in configuration. Printed prescriptions remain supported through Tesseract/EasyOCR/PaddleOCR.
 
 ---
 

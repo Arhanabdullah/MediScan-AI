@@ -18,6 +18,8 @@ ocr_scores:
   demo-fallback: 0.55
   easyocr: 0.9
   paddleocr: 0.92
+  # Synthetic handwriting classifier; adjust after real labelled evaluation.
+  handwriting: 0.7
 
 text_length_reference: 300
 min_score: 0.05

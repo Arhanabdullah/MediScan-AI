@@ -33,6 +33,44 @@ jobs:
       - name: Run synthetic baseline evaluation
         run: python scripts/evaluate.py
 
+  handwriting:
+    name: Handwriting model training smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+
+      - name: Generate small synthetic handwriting set
+        run: python scripts/generate_handwriting_data.py --variants-per-name 3
+
+      - name: Train handwriting matcher
+        run: python scripts/train_handwriting_matcher.py
+
+      - name: Evaluate held-out split
+        run: python scripts/evaluate_handwriting.py --split test --output reports/handwriting_eval.json
+
+      - name: Upload metrics cards
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: handwriting-metrics
+          path: |
+            backend/data/models/handwriting_medicine.json
+            backend/reports/handwriting_eval.json
+          if-no-files-found: warn
+
   frontend:
     name: Frontend lint and build
     runs-on: ubuntu-latest

@@ -203,7 +203,8 @@ def _model_status_note(status: dict) -> str:
     if status.get("artifacts_present"):
         return (
             "Trained models exist but are disabled by default; enable them in "
-            "config/model.yaml. See MODEL.md for limitations."
+            "config/handwriting.yaml / config/model.yaml and config/ocr.yaml. "
+            "See MODEL.md for limitations."
         )
     return "No trained ML/DL model is active. See MODEL.md for the experiment roadmap."
 
@@ -213,10 +214,10 @@ async def model_info() -> ModelInfoResponse:
     model_status = get_trained_model_info()
     return ModelInfoResponse(
         name="MediScan-AI Baseline",
-        version="0.3.0",
-        approach="modular pipeline with optional synthetic trained models",
+        version="0.4.0",
+        approach="handwriting-first medicine extraction with typed-pipeline fallback",
         ocr_backend=settings.ocr_backend,
-        extraction="pluggable regex/spaCy/transformer/trained-NER entity extraction",
+        extraction="word-crop handwriting classifier plus pluggable regex/spaCy/transformer/trained-NER extraction",
         matching="repository-backed RapidFuzz with phonetic, strength/form and optional trained-corrector scoring",
         confidence="versioned weighted model registry with an explainable breakdown",
         trained_model=model_status["trained_model"],

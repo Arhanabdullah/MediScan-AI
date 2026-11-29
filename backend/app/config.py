@@ -11,6 +11,7 @@ from dotenv import load_dotenv
 
 from config.loader import (
     load_confidence_config,
+    load_handwriting_config,
     load_matching_config,
     load_medicines_config,
     load_model_config,
@@ -103,6 +104,7 @@ class Settings:
 
         self.matching: dict[str, Any] = load_matching_config()
         self.model: dict[str, Any] = load_model_config()
+        self.handwriting: dict[str, Any] = load_handwriting_config()
 
         medicine_config = load_medicines_config()
         self.medicines_repository: dict[str, Any] = {

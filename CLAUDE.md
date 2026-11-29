@@ -4,10 +4,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-MediScan-AI is an educational/research project for prescription digitization and medicine extraction using ML, DL, CV, OCR, and NLP. It processes prescription images through a pipeline: preprocessing → OCR → entity extraction → fuzzy medicine matching → confidence scoring → user verification.
+MediScan-AI is an educational/research project for prescription digitization and medicine extraction using ML, DL, CV, OCR, and NLP. Its **primary focus is handwritten prescriptions**: image preprocessing → handwriting medicine recognition (word-crop classifier) → entity extraction → fuzzy medicine matching → confidence scoring → user verification. Typed OCR (Tesseract/EasyOCR/PaddleOCR/demo) remains as a fallback and comparison baseline.
 
 **Tech Stack:**
-- Backend: FastAPI (Python), OpenCV, Tesseract/EasyOCR/PaddleOCR, RapidFuzz, pytest
+- Backend: FastAPI (Python), OpenCV, Tesseract/EasyOCR/PaddleOCR, RapidFuzz, scikit-learn, spaCy, pytest
 - Frontend: React 18 + Vite, ESLint
 - Database: SQLAlchemy persistence with SQLite by default and PostgreSQL via `DATABASE_URL`; medicine catalogue in JSON (default) or SQLite (opt-in); anonymous scans remain in memory
 
@@ -31,6 +31,12 @@ pytest tests/test_api.py -v
 python scripts/scan_image.py "C:\path\to\image.png" --summary
 python scripts/scan_image.py "C:\path\to\image.png" --text-only
 python scripts/scan_image.py "C:\path\to\image.png" --output "$env:TEMP\scan.json"
+
+# Handwriting-first model (primary focus; synthetic font-rendered data only)
+python scripts/generate_handwriting_data.py   # deterministic words -> data/handwriting/
+python scripts/train_handwriting_matcher.py   # HOG + logistic regression -> data/models/
+python scripts/evaluate_handwriting.py --split test
+# Enable in config/handwriting.yaml + config/ocr.yaml, set OCR_BACKEND=handwriting, restart
 
 # Model-optimization harnesses (measured on synthetic fixtures only)
 python scripts/make_fixtures.py        # regenerate synthetic OCR images
@@ -78,7 +84,7 @@ docker compose up --build
 ```
 
 ### Environment Variables
-- Backend: Copy `.env.example` to `.env` (OCR_BACKEND=auto|tesseract|easyocr|paddleocr|demo, TESSERACT_CMD, MEDICINE_REPO=json|sqlite, MEDICINE_DB_PATH, MEDICINE_SQLITE_PATH, CONFIDENCE_WEIGHTS, CONFIDENCE_WEIGHTS_V2, MEDISCAN_LOG_LEVEL, DATABASE_URL, JWT_SECRET_KEY, JWT_EXPIRE_MINUTES, UPLOAD_DIR, etc.). `app/config.py` loads `.env` automatically; real environment variables take precedence.
+- Backend: Copy `.env.example` to `.env` (OCR_BACKEND=auto|tesseract|easyocr|paddleocr|demo|handwriting, TESSERACT_CMD, MEDICINE_REPO=json|sqlite, MEDICINE_DB_PATH, MEDICINE_SQLITE_PATH, CONFIDENCE_WEIGHTS, CONFIDENCE_WEIGHTS_V2, MEDISCAN_LOG_LEVEL, DATABASE_URL, JWT_SECRET_KEY, JWT_EXPIRE_MINUTES, UPLOAD_DIR, etc.). `app/config.py` loads `.env` automatically; real environment variables take precedence.
 - Frontend: Copy `.env.example` to `.env` (VITE_API_URL)
 
 ---
@@ -95,11 +101,13 @@ app/
   config.py        # Settings: env vars + YAML loaders
   schemas.py       # Pydantic models for requests/responses
   services/
+    handwriting/   # Word segmentation for handwritten medicine crops
+      segmentation.py # Morphological letter joining + contour crop ordering
     protocols.py   # Typed contracts (NamedTuple results + Protocol interfaces)
     logging.py     # JSON pipeline logs + correlation IDs + stage metrics
     telemetry.py   # In-process counters/histograms + Prometheus exporter
     preprocess.py  # OpenCV: resize, denoise, CLAHE; 'threshold' / 'enhanced' modes
-    ocr/           # Registry + tesseract / easyocr / paddleocr / demo engines
+    ocr/           # Registry + handwriting / tesseract / easyocr / paddleocr / demo engines
     nlp/           # Pluggable extractor pipeline
       base.py              # Shared helpers + extractor contract
       regex_extractor.py   # Config-driven regex (default), custom entity types
@@ -122,8 +130,10 @@ app/
       registry.py          # Model registry, deterministic A/B, safety fallback
       __init__.py          # calculate_breakdown / calculate_confidence facades
     ml/            # Optional trained-model inference (lazy loading + status)
+      handwriting_classifier.py # lazy handwriting word-classifier wrapper
+      handwriting_features.py   # HOG descriptor + sklearn transformer
       medicine_corrector.py  # sklearn pipeline wrapper with confidence threshold
-      status.py              # public model-info view of both models
+      status.py              # public model-info view of all trained models
     security.py    # bcrypt password hashing + JWT encode/decode
     evaluation.py  # CER/WER + medicine precision/recall/F1
   data/medicines.json
@@ -133,7 +143,8 @@ app/
 config/
   patterns.yaml   # Regexes, labels, skip prefixes, entity confidence hints
   nlp.yaml        # Extractor order/strategy, custom entity keys, post-processing
-  ocr.yaml        # Engine priority, options, preprocess mode, fallback
+  ocr.yaml        # Engine priority, options, preprocess mode, fallback (includes handwriting)
+  handwriting.yaml # Master flag, generator/segmentation/model parameters, paths
   confidence.yaml # Weights, penalties, per-engine OCR scores, model registry/A-B
   matching.yaml   # Fuzzy-match thresholds, phonetic and bonus weights
   medicines.yaml  # Repository backend, SQLite path, validation flags
@@ -146,6 +157,9 @@ scripts/
   manage_medicines.py  # validate / stats / migrate / import / export CLI
   scan_image.py        # scan one local image via TestClient, no server needed
   evaluate.py          # CER/WER + medicine P/R/F1 on synthetic text samples
+  generate_handwriting_data.py # synthetic handwriting words -> data/handwriting/
+  train_handwriting_matcher.py # HOG + logistic regression -> data/models/
+  evaluate_handwriting.py     # held-out handwriting classifier metrics
   generate_model_data.py      # deterministic synthetic train/val/test splits
   train_medicine_corrector.py # char n-gram classifier training + metrics card
   train_ner.py                # spaCy NER training + metrics card
@@ -156,6 +170,7 @@ tests/
   test_nlp.py        # Extractor pipeline, strategies and post-processing tests
   test_confidence_models.py # Model registry, A/B safety, telemetry + metrics endpoint tests
   test_models.py     # Phase M1 datasets, corrector, NER wiring and model-info tests
+  test_handwriting.py # Phase H1 config, HOG, segmentation, training and OCR wiring tests
   fixtures/          # Synthetic demo text, OCR images, matching/confidence labels
 ```
 
@@ -179,8 +194,8 @@ styles.css      # Global styles
 
 ### Pipeline Flow
 1. **Upload** → `POST /api/scan` with image file
-2. **Preprocess** → resize, denoise, CLAHE; `threshold` mode for Tesseract, `enhanced` for DL engines
-3. **OCR** → registry selects Tesseract / EasyOCR / PaddleOCR (or demo fallback); each stage is logged with a correlation ID
+2. **Preprocess** → resize, denoise, CLAHE; `threshold` for Tesseract, `enhanced` for DL engines, `handwriting` to preserve word gaps
+3. **Handwriting/OCR** → registry selects the handwriting word classifier when `OCR_BACKEND=handwriting` (segments crops → canonical medicine names), otherwise Tesseract / EasyOCR / PaddleOCR (or demo fallback); each stage is logged with a correlation ID
 4. **Entity Extraction** → pluggable pipeline (`config/nlp.yaml`): regex by default, optional spaCy/transformer fallback; post-processing deduplicates and normalises units
 5. **Medicine Matching** → repository-backed (JSON or SQLite), cached normalisation + RapidFuzz/phonetic scoring; tuning knobs in `config/matching.yaml`
 6. **Confidence** → versioned model registry selects an explainable weighted model (`config/confidence.yaml`, A/B optional); breakdown + model choice logged with correlation ID, metrics recorded
@@ -198,8 +213,18 @@ Set `OCR_BACKEND` in backend `.env`:
 - `tesseract`: require Tesseract (returns `tesseract-unavailable` if missing)
 - `easyocr` / `paddleocr`: optional heavy engines, imported lazily only when selected
 - `demo`: always use the synthetic fixture at `tests/fixtures/demo_prescription.txt`
+- `handwriting`: word-crop classifier for medicine names from handwriting images; requires `handwriting.enabled: true` in `config/handwriting.yaml`, `ocr.yaml` engine enabled, trained artifact, and explicit `OCR_BACKEND=handwriting` for handwriting-only scans (auto mode may mix preprocessing with fallback engines)
 
 Use `python scripts/benchmark_ocr.py --engines tesseract,demo,easyocr` to compare CER/WER once engines are installed.
+
+### Handwriting-First Model (Phase H1)
+- **Data**: `scripts/generate_handwriting_data.py` renders 1440 synthetic word crops (12 catalogue medicines × 120 variants) with handwriting-style fonts, rotation and noise; 70/15/15 deterministic splits at seed `20261128` in gitignored `backend/data/handwriting/`.
+- **Training**: `scripts/train_handwriting_matcher.py` fits `HOGFeatureExtractor` → `LogisticRegression` and writes `backend/data/models/handwriting_medicine.joblib` plus a JSON metrics card. Test F1 0.7960 on synthetic held-out data (accuracy 0.8009).
+- **Evaluation**: `scripts/evaluate_handwriting.py --split test` applies the runtime `min_score` (default 0.35); precision 0.9710, recall 0.9306, F1 0.9504 with 9/216 abstentions on the synthetic test split.
+- **Runtime**: new `preprocess(mode="handwriting")` keeps denoised CLAHE grayscale so strokes stay separated; `segment_words()` joins letters with horizontal dilation, finds contours in reading order; `HandwritingEngine` maps confident crops to canonical names; downstream NLP/matching/confidence/verification are unchanged.
+- **Activation**: set `handwriting.enabled: true` in `config/handwriting.yaml`, enable `ocr.yaml` handwriting engine, set `OCR_BACKEND=handwriting`, and restart the server. Missing/disabled artifacts fail safe with `handwriting-unavailable`.
+- **Status**: `/api/model-info` includes `trained_models.handwriting_medicine`; the React `ModelPanel` shows it.
+- **No clinical claim**: synthetic fonts are not real handwriting; see `plan/handwriting-plan.md` for the full protocol and limitations.
 
 ### NLP Pipeline
 - `extract_entities(text)` is the stable facade; it delegates to a cached `ExtractorPipeline`.
@@ -269,7 +294,7 @@ Configured for `http://localhost:5173`, `http://127.0.0.1:5173`, `http://localho
 ## Development Notes
 
 ### Current Stage
-Based on the 10-week plan in README, Levels 1–3 and 5–10 are implemented, plus a Level 4 evaluation harness. Plan Phases 1–5 (foundation/abstraction, multi-backend OCR, medicine DB/matching, pluggable NLP, confidence models + telemetry) remain implemented; see `plan/phase1-2-status.md`, `plan/phase3-status.md`, `plan/phase4-status.md` and `plan/phase5-status.md` for scope, necessity checks and measured optimization results. Phase M1 adds two optional trained models (synthetic medicine typo classifier + spaCy prescription NER) with fixed splits, artifacts and measured metrics; they are disabled by default in `backend/config/model.yaml`. See `plan/ml-model-status.md` and `MODEL.md`.
+Based on the 10-week plan in README, Levels 1–3 and 5–10 are implemented, plus a Level 4 evaluation harness. Plan Phases 1–5 (foundation/abstraction, multi-backend OCR, medicine DB/matching, pluggable NLP, confidence models + telemetry) remain implemented; see `plan/phase1-2-status.md`, `plan/phase3-status.md`, `plan/phase4-status.md` and `plan/phase5-status.md` for scope, necessity checks and measured optimization results. **Phase H1 is now the primary track:** a handwriting-first word-crop medicine classifier with synthetic font-rendered data, fixed splits, artifact and measured metrics; it is disabled by default in `backend/config/handwriting.yaml` and `backend/config/ocr.yaml`. See `plan/handwriting-plan.md` as the authoritative handwriting plan. Phase M1 remains as supporting OCR-text models (synthetic medicine typo classifier + spaCy prescription NER) in `plan/ml-model-status.md` and `MODEL.md`.
 
 ### Agent progress checklist
 
@@ -280,8 +305,9 @@ Based on the 10-week plan in README, Levels 1–3 and 5–10 are implemented, pl
 - [x] Docker Compose, Dockerfiles, nginx proxy and GitHub Actions CI.
 - [x] Expanded tests for auth, history, model info, evaluation metrics, and remote service architecture.
 - [x] Phase M1 synthetic trained models (medicine typo classifier + spaCy NER), data splits, artifacts, optional runtime flags and frontend model-status panel.
+- [x] Phase H1 handwriting-first word-crop classifier: synthetic handwriting generation, HOG classifier, OCR engine/preprocessing wiring, evaluation harness, API/frontend status and CI smoke test.
 
-Still out of scope: a trained image-level OCR/DL model, a real labeled prescription dataset, handwritten prescription recognition, and clinical accuracy claims beyond synthetic evaluation.
+Still out of scope: real handwriting recognition validated on real prescriptions, full-line CRNN/TrOCR handwriting OCR, strength/frequency/duration extraction directly from handwriting pixels, a real labeled prescription dataset, and clinical accuracy claims beyond synthetic evaluation.
 
 ### Adding New Medicines
 Edit `backend/app/data/medicines.json` (the authoritative source) with entries following the schema:
@@ -298,8 +324,10 @@ Edit `backend/app/data/medicines.json` (the authoritative source) with entries f
 ```
 `min_score` is optional and raises the per-entry rejection threshold. For bulk edits, use a CSV with columns `id,name,generic_name,strength,form,aliases` (pipe-separated aliases) and `python -m scripts.manage_medicines import data/extra.csv`. Validate first with `python -m scripts.manage_medicines validate`; regenerate SQLite with `python -m scripts.manage_medicines migrate`.
 
-### Testing with Real OCR
-Tesseract 5.5.3 is installed on this machine at `C:\Program Files\Tesseract-OCR\tesseract.exe` (English data included). `backend/.env` sets `TESSERACT_CMD` to that path and `app/config.py` loads `.env` automatically at startup, so the default `OCR_BACKEND=auto` now selects Tesseract. To force it, set `OCR_BACKEND=tesseract`. For optional deep-learning engines, `pip install easyocr` and/or `pip install paddleocr` (lazy imports; the app runs without them). Then rerun `scripts/benchmark_ocr.py` to compare CER/WER on the synthetic fixtures.
+### Testing with Real OCR / Handwriting
+Tesseract 5.5.3 is installed on this machine at `C:\Program Files\Tesseract-OCR\tesseract.exe` (English data included). `backend/.env` sets `TESSERACT_CMD` to that path and `app/config.py` loads `.env` automatically at startup, so the default `OCR_BACKEND=auto` selects Tesseract. To force it, set `OCR_BACKEND=tesseract`. For optional deep-learning engines, `pip install easyocr` and/or `pip install paddleocr` (lazy imports; the app runs without them). Then rerun `scripts/benchmark_ocr.py` to compare CER/WER on the synthetic fixtures.
+
+For handwriting, generate and train the synthetic classifier, set `OCR_BACKEND=handwriting`, enable `config/handwriting.yaml` and the `ocr.yaml` engine, then restart. Use `scripts/evaluate_handwriting.py` with your own labelled word images outside the repo; never commit real prescriptions.
 
 ### Frontend API URL
 Set `VITE_API_URL` in frontend `.env` (default `/api` works with Vite proxy or same-origin).

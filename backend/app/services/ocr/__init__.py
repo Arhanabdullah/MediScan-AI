@@ -18,6 +18,7 @@ from config.loader import load_ocr_config
 from .base import BaseOCREngine
 from .demo import DemoEngine
 from .easyocr import EasyOCREngine
+from .handwriting import HandwritingEngine
 from .paddleocr import PaddleOCREngine
 from .tesseract import TesseractEngine
 
@@ -25,6 +26,7 @@ __all__ = [
     "BaseOCREngine",
     "DemoEngine",
     "EasyOCREngine",
+    "HandwritingEngine",
     "OCRRegistry",
     "PaddleOCREngine",
     "TesseractEngine",
@@ -71,14 +73,18 @@ _ENGINE_TYPES: dict[str, type[BaseOCREngine]] = {
     "tesseract": TesseractEngine,
     "easyocr": EasyOCREngine,
     "paddleocr": PaddleOCREngine,
+    "handwriting": HandwritingEngine,
     "demo": DemoEngine,
 }
 
 
 def _register_configured() -> None:
-    for name, options in load_ocr_config()["engines"].items():
+    configured = load_ocr_config()["engines"]
+    for name, options in configured.items():
         engine_type = _ENGINE_TYPES.get(name)
-        if engine_type is not None and options.get("enabled", True):
+        # Handwriting is always registered so an explicit OCR_BACKEND=handwriting
+        # reports "unavailable" clearly instead of silently falling back to demo.
+        if engine_type is not None and (name == "handwriting" or options.get("enabled", True)):
             OCRRegistry.register(name, engine_type(**options))
 
 

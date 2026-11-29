@@ -1,0 +1,140 @@
+"""Phase H1 tests: synthetic handwriting data, classifier and OCR wiring."""
+
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+import cv2
+import numpy as np
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from app.config import settings
+from app.services.handwriting import segment_words
+from app.services.ml import (
+    HandwritingMedicineClassifier,
+    get_handwriting_classifier,
+    reset_handwriting_classifier,
+    set_handwriting_classifier,
+)
+from app.services.ml.handwriting_features import HOGFeatureExtractor, hog_features
+from app.services.ocr import OCRRegistry, HandwritingEngine, extract_text, resolve_engine
+from app.services.preprocess import preprocess_image
+from config.loader import load_handwriting_config
+
+
+class FakePipeline:
+    classes_ = np.array(["Amoxicillin", "Paracetamol"])
+
+    def predict_proba(self, values: list[np.ndarray]) -> np.ndarray:
+        return np.array([[0.15, 0.85] for _ in values])
+
+
+@pytest.fixture(autouse=True)
+def _restore_classifier() -> None:
+    yield
+    set_handwriting_classifier(None)
+
+
+def test_handwriting_config_is_disabled_by_default() -> None:
+    config = load_handwriting_config()
+    assert config["enabled"] is False
+    assert config["seed"] == 20261128
+    assert config["segmentation"]["max_words"] > 0
+
+
+def test_hog_features_are_fixed_length() -> None:
+    image = np.zeros((80, 120), dtype=np.uint8)
+    cv2.putText(image, "Rx", (10, 60), cv2.FONT_HERSHEY_SIMPLEX, 1.5, 0, 3)
+    descriptor = hog_features(image, image_size=64)
+    assert descriptor.ndim == 1
+    assert descriptor.shape[0] == 7 * 7 * 4 * 9
+    transformer = HOGFeatureExtractor(image_size=64)
+    assert transformer.transform([image, image]).shape == (2, descriptor.shape[0])
+
+
+def test_classifier_respects_threshold_and_availability() -> None:
+    classifier = HandwritingMedicineClassifier(
+        FakePipeline(), {"version": "1.0"}, {"enabled": True, "min_score": 0.6}
+    )
+    assert classifier.available() is True
+    assert classifier.predict(np.zeros((10, 10), dtype=np.uint8)) == ("Paracetamol", 0.85)
+
+    strict = HandwritingMedicineClassifier(FakePipeline(), {}, {"enabled": True, "min_score": 0.9})
+    assert strict.predict(np.zeros((10, 10), dtype=np.uint8)) is None
+    assert HandwritingMedicineClassifier(None).predict(np.zeros((10, 10), dtype=np.uint8)) is None
+
+
+def test_segmentation_finds_a_rendered_word() -> None:
+    image = np.full((72, 220), 255, dtype=np.uint8)
+    cv2.putText(image, "Paracetamol", (12, 48), cv2.FONT_HERSHEY_SIMPLEX, 0.8, 0, 2)
+    crops = segment_words(image, settings.handwriting["segmentation"])
+    assert crops
+    assert all(crop.image.ndim == 2 and crop.image.size > 0 for crop in crops)
+
+
+def test_generator_writes_disjoint_synthetic_splits(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from scripts import generate_handwriting_data as generator
+
+    monkeypatch.setattr(generator, "IMAGE_DIR", tmp_path / "images")
+    manifest = tmp_path / "samples.json"
+    generator.main(["--variants-per-name", "1", "--output", str(manifest)])
+
+    payload = json.loads(manifest.read_text(encoding="utf-8"))
+    splits = {item["split"] for item in payload["samples"]}
+    assert splits == {"train", "validation", "test"}
+    assert (tmp_path / payload["samples"][0]["image"]).is_file()
+    assert all(item["label"] for item in payload["samples"])
+
+
+def test_ocr_engine_is_registered_but_disabled_by_default() -> None:
+    assert "handwriting" in OCRRegistry.names()
+    assert isinstance(resolve_engine("handwriting"), HandwritingEngine)
+    assert get_handwriting_classifier().available() is False
+    result = extract_text(np.zeros((40, 40), dtype=np.uint8), "handwriting")
+    assert result.engine == "handwriting-unavailable"
+    reset_handwriting_classifier()
+
+
+def test_handwriting_engine_uses_injected_classifier(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setitem(settings.handwriting, "enabled", True)
+    set_handwriting_classifier(
+        HandwritingMedicineClassifier(FakePipeline(), {}, {"enabled": True, "min_score": 0.5})
+    )
+    image = np.full((72, 220), 255, dtype=np.uint8)
+    cv2.putText(image, "Paracetamol", (12, 48), cv2.FONT_HERSHEY_SIMPLEX, 0.8, 0, 2)
+    result = extract_text(image, "handwriting")
+    assert result.engine == "handwriting"
+    assert "Paracetamol" in result.text
+
+
+def test_preprocess_supports_handwriting_mode() -> None:
+    buffer = __import__("io").BytesIO()
+    from PIL import Image
+
+    Image.new("RGB", (80, 40), "white").save(buffer, format="PNG")
+    processed = preprocess_image(buffer.getvalue(), mode="handwriting")
+    assert processed.image.ndim == 2
+
+
+def test_training_writes_artifact_and_metrics(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from scripts import generate_handwriting_data as generator
+    from scripts.train_handwriting_matcher import train as train_classifier
+
+    images = tmp_path / "images"
+    monkeypatch.setattr(generator, "IMAGE_DIR", images)
+    manifest = tmp_path / "samples.json"
+    generator.main(["--variants-per-name", "2", "--output", str(manifest)])
+
+    artifact = tmp_path / "classifier.joblib"
+    metadata_path = tmp_path / "metrics.json"
+    metadata = train_classifier(manifest, artifact, metadata_path, seed=42)
+
+    assert artifact.is_file()
+    assert metadata["metrics"]["test"]["accuracy"] >= 0.0
+    assert metadata["labels"]

@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { fetchModelInfo } from "../services/api";
 
 const MODEL_LABELS = {
+  handwriting_medicine: "Handwriting medicine reader",
   medicine_corrector: "Medicine typo corrector",
   ner: "Prescription entity recogniser",
 };

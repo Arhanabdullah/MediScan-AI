@@ -11,7 +11,7 @@ from app.config import settings
 from app.services.logging import log_stage
 from app.services.protocols import PreprocessResult
 
-VALID_MODES = ("threshold", "enhanced")
+VALID_MODES = ("threshold", "enhanced", "handwriting")
 
 
 def preprocess_image(data: bytes, mode: str = "threshold") -> PreprocessResult:
@@ -19,6 +19,8 @@ def preprocess_image(data: bytes, mode: str = "threshold") -> PreprocessResult:
 
     ``threshold`` produces the binary image Tesseract expects; ``enhanced``
     keeps the CLAHE grayscale image that deep-learning OCR engines prefer.
+    ``handwriting`` preserves denoised CLAHE grayscale strokes without the
+    morphological closing that would merge handwritten words together.
     """
     if mode not in VALID_MODES:
         raise ValueError(f"Unknown preprocessing mode: {mode}")
@@ -49,7 +51,7 @@ def preprocess_image(data: bytes, mode: str = "threshold") -> PreprocessResult:
         clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8))
         contrast = clahe.apply(denoised)
 
-        if mode == "enhanced":
+        if mode in ("enhanced", "handwriting"):
             processed = contrast
         else:
             processed = cv2.adaptiveThreshold(

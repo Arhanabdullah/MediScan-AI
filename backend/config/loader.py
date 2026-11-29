@@ -79,6 +79,19 @@ def load_ocr_config() -> dict[str, Any]:
 
 
 @lru_cache(maxsize=1)
+def load_handwriting_config() -> dict[str, Any]:
+    """Handwriting-first model configuration (Phase H1)."""
+    data = load_yaml("handwriting.yaml").get("handwriting")
+    if not isinstance(data, dict):
+        raise ValueError("handwriting.yaml must define a 'handwriting' mapping.")
+    required = ("generator", "segmentation", "model")
+    missing = [key for key in required if not isinstance(data.get(key), dict)]
+    if missing:
+        raise ValueError(f"handwriting.yaml is missing mappings: {', '.join(missing)}")
+    return data
+
+
+@lru_cache(maxsize=1)
 def load_confidence_config() -> dict[str, Any]:
     """Weights, penalties and per-engine quality scores for confidence."""
     data = load_yaml("confidence.yaml")

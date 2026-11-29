@@ -2,10 +2,16 @@
 
 ## Current system
 
-MediScan-AI uses a deterministic, configurable baseline pipeline. Two small models can be trained on **synthetic** data (Phase M1) but are disabled by default, so the baseline remains active until they are explicitly enabled in `backend/config/model.yaml`. This keeps the project reliable and measurable before any clinical claims.
+MediScan-AI's **primary focus is handwritten prescription medicine extraction**. The handwriting word-crop classifier (Phase H1) is implemented and evaluated on synthetic font-rendered data but is disabled by default, so the typed pipeline remains the safe baseline until handwriting is explicitly enabled in `backend/config/handwriting.yaml` + `backend/config/ocr.yaml`. Phase M1 typo/NER models remain as supporting layers for OCR text. No clinical claims are made.
 
 ```text
-Prescription image
+Handwritten prescription image (primary)
+  -> OpenCV preprocessing (handwriting mode: denoise + CLAHE, preserve gaps)
+  -> handwriting word segmentation + HOG classifier -> medicine names
+  -> raw text (canonical medicine names)
+  -> entity extraction / fuzzy matching / confidence / verification
+
+Typed prescription image (fallback)
   -> OpenCV preprocessing (threshold / enhanced)
   -> OCR registry (Tesseract / EasyOCR / PaddleOCR / demo)
   -> raw text
@@ -28,6 +34,7 @@ Implemented in `backend/app/services/preprocess.py`:
 - CLAHE contrast enhancement
 - adaptive thresholding and morphological closing (`threshold` mode)
 - grayscale CLAHE output for deep-learning OCR engines (`enhanced` mode)
+- denoised grayscale CLAHE without closing (`handwriting` mode, preserves word gaps)
 - structured stage logging with correlation IDs
 
 Skew correction and text-region cropping are planned but not implemented.
@@ -38,8 +45,9 @@ Implemented in `backend/app/services/ocr/` with a registry and engine implementa
 
 - `tesseract`: `pytesseract` when available
 - `easyocr` / `paddleocr`: optional heavy engines imported lazily when selected
+- `handwriting`: word-crop medicine classifier (Phase H1), enabled via config + trained artifact
 - `demo`: synthetic fixture fallback so the app runs without any OCR engine installed
-- `OCR_BACKEND=auto`: try engines in `backend/config/ocr.yaml` priority order, then fall back to demo
+- `OCR_BACKEND=auto`: try engines in `backend/config/ocr.yaml` priority order, then fall back to demo. Use `OCR_BACKEND=handwriting` for handwriting-only scans.
 
 Engine priority, options and fallback live in YAML configuration rather than code.
 
@@ -118,7 +126,40 @@ Result from the five synthetic samples in `backend/data/eval_samples.json`:
 
 These values describe spelling-corrupted synthetic text, not real prescriptions or clinical performance.
 
-## Trained models (Phase M1)
+## Handwriting model (Phase H1 — primary focus)
+
+Implemented end to end for **medicine names only**: `scripts/generate_handwriting_data.py`
+renders 1440 synthetic word crops (12 catalogue medicines × 120 variants, seed
+20261128, 1008/216/216 split) using handwriting-style system fonts, rotation,
+noise and blur. `scripts/train_handwriting_matcher.py` fits OpenCV-style HOG
+features → logistic regression; `scripts/evaluate_handwriting.py` reports
+held-out metrics with the runtime abstention threshold. Artifacts and generated
+images live in gitignored `backend/data/models/` and `backend/data/handwriting/`.
+
+Synthetic held-out results:
+
+| Split | Accuracy | Macro P | Macro R | Macro F1 |
+| --- | ---: | ---: | ---: | ---: |
+| Train | 1.0000 | 1.0000 | 1.0000 | 1.0000 |
+| Validation | 0.8056 | 0.8018 | 0.8062 | 0.7985 |
+| Test | 0.8009 | 0.7970 | 0.8029 | 0.7960 |
+
+With the default runtime `min_score: 0.35`, `evaluate_handwriting.py --split test`
+reports accuracy 0.7870, precision 0.9710, recall 0.9306, F1 0.9504 and 9/216
+abstentions. These numbers are synthetic only — fonts are not real pen
+handwriting, and the vocabulary is closed to the 12 catalogue medicines.
+
+Runtime path: `preprocess(mode="handwriting")` → `segment_words()` →
+`HandwritingMedicineClassifier` → canonical names → the existing NLP, matching,
+confidence and verification stages. Flags and parameters live in
+`backend/config/handwriting.yaml` and `backend/config/ocr.yaml`; restart after
+editing. Missing artifacts fail safe with `handwriting-unavailable`, and
+`/api/model-info` exposes `trained_models.handwriting_medicine`.
+
+Commands and real-data guidance: `plan/handwriting-plan.md`. Keep real
+prescriptions outside the repository.
+
+## Trained models (Phase M1 — supporting)
 
 Two optional models are implemented with reproducible synthetic datasets, fixed
 train/validation/test splits, versioned artifacts and measured metrics. See
@@ -155,11 +196,12 @@ Service optimization Phases 1–5 are implemented: protocols, structured logging
 
 Experiments, in order:
 
-1. Compare Tesseract, EasyOCR and PaddleOCR on the same printed-prescription samples with `benchmark_ocr.py`.
-2. Measure preprocessing impact with before/after CER and WER.
-3. ~~Compare fuzzy matching with a classifier trained on OCR spelling variants.~~ Done in Phase M1 (synthetic only).
-4. ~~Evaluate a small NER model for medicine/strength/frequency extraction.~~ Done in Phase M1 (synthetic only).
-5. Only then explore CNN/Transformer experiments if a suitable labeled dataset exists.
+1. **Primary (Phase H1, done on synthetic data):** handwriting word-crop classifier; see `plan/handwriting-plan.md` for results and gaps.
+2. Collect real consented, de-identified handwritten word images outside the repo and re-train; compare against the synthetic baseline.
+3. Add unseen-name/unseen-font splits to measure generalisation.
+4. Explore full-line CRNN/TrOCR once PyTorch and a suitable labelled dataset exist.
+5. Extend handwriting labels to strength/frequency/duration spans.
+6. Typed-pipeline experiments remain: compare Tesseract/EasyOCR/PaddleOCR with `benchmark_ocr.py`, measure preprocessing impact, and keep Phase M1 typo/NER models as supporting layers.
 
 Model artifacts remain gitignored and are only enabled after measured results exist. No
 accuracy claim may be made outside the defined synthetic splits.
