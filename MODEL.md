@@ -149,15 +149,27 @@ reports accuracy 0.7870, precision 0.9710, recall 0.9306, F1 0.9504 and 9/216
 abstentions. These numbers are synthetic only — fonts are not real pen
 handwriting, and the vocabulary is closed to the 12 catalogue medicines.
 
+The configured runtime artifact is instead trained on the real `RxHand Original`
+word dataset: 5,578 labelled `128x128` word images with a CSV of transcribed
+text. `scripts/prepare_rxhand_dataset.py` normalises case and creates stratified
+splits. A 115-class model overfit (test F1 0.4834), so the configured model uses
+42 labels with at least 20 examples each (1493/292/292). Raw classifier test
+accuracy is 0.7603 with macro F1 0.7177; at the validation-selected
+`min_score: 0.30`, precision is 0.9240, recall 0.8322, F1 0.8757 and 29/292
+samples abstain. This is real handwriting but a closed 42-word vocabulary, not
+clinical validation.
+
 Runtime path: `preprocess(mode="handwriting")` → `segment_words()` →
-`HandwritingMedicineClassifier` → canonical names → the existing NLP, matching,
-confidence and verification stages. Flags and parameters live in
-`backend/config/handwriting.yaml` and `backend/config/ocr.yaml`; restart after
+`HandwritingMedicineClassifier` → `medicine: <predicted word>` via
+`candidate_prefix` → regex medicine candidate → the existing fuzzy matching,
+confidence and verification stages. This lets brand words such as `napa` reach
+the fuzzy matcher, which maps them to `Paracetamol`. Flags and parameters live
+in `backend/config/handwriting.yaml` and `backend/config/ocr.yaml`; restart after
 editing. Missing artifacts fail safe with `handwriting-unavailable`, and
 `/api/model-info` exposes `trained_models.handwriting_medicine`.
 
-Commands and real-data guidance: `plan/handwriting-plan.md`. Keep real
-prescriptions outside the repository.
+Commands and real-data guidance: `plan/handwriting-plan.md`. The RxHand folder
+is gitignored; keep real prescriptions outside version control.
 
 ## Trained models (Phase M1 — supporting)
 

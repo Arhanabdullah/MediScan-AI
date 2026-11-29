@@ -21,7 +21,7 @@ engines:
   # Handwriting-first path (Phase H1). Enable here AND in config/handwriting.yaml
   # after generating synthetic data and training the word classifier.
   handwriting:
-    enabled: false
+    enabled: true
     priority: 0
     preferred_preprocess: handwriting
   demo:

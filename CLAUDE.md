@@ -32,10 +32,14 @@ python scripts/scan_image.py "C:\path\to\image.png" --summary
 python scripts/scan_image.py "C:\path\to\image.png" --text-only
 python scripts/scan_image.py "C:\path\to\image.png" --output "$env:TEMP\scan.json"
 
-# Handwriting-first model (primary focus; synthetic font-rendered data only)
-python scripts/generate_handwriting_data.py   # deterministic words -> data/handwriting/
+# Handwriting-first model (primary focus)
+python scripts/generate_handwriting_data.py   # optional synthetic words -> data/handwriting/
 python scripts/train_handwriting_matcher.py   # HOG + logistic regression -> data/models/
 python scripts/evaluate_handwriting.py --split test
+# Real RxHand dataset: root/RxHand Original/ is gitignored; build a manifest, then train
+python scripts/prepare_rxhand_dataset.py --csv "../RxHand Original/Prescription_Labels.csv" --images "../RxHand Original/RxHand-Handwritten Prescription Word Image Dataset" --output "data/handwriting/rxhand_manifest_min20.json" --min-count 20 --seed 42
+python scripts/train_handwriting_matcher.py --data data/handwriting/rxhand_manifest_min20.json --artifact data/models/handwriting_rxhand42.joblib --metadata data/models/handwriting_rxhand42.json --seed 42
+python scripts/evaluate_handwriting.py --data data/handwriting/rxhand_manifest_min20.json --artifact data/models/handwriting_rxhand42.joblib --split test --min-score 0.30
 # Enable in config/handwriting.yaml + config/ocr.yaml, set OCR_BACKEND=handwriting, restart
 
 # Model-optimization harnesses (measured on synthetic fixtures only)
@@ -157,7 +161,8 @@ scripts/
   manage_medicines.py  # validate / stats / migrate / import / export CLI
   scan_image.py        # scan one local image via TestClient, no server needed
   evaluate.py          # CER/WER + medicine P/R/F1 on synthetic text samples
-  generate_handwriting_data.py # synthetic handwriting words -> data/handwriting/
+  generate_handwriting_data.py # optional synthetic handwriting words -> data/handwriting/
+  prepare_rxhand_dataset.py   # real CSV + word images -> stratified manifest
   train_handwriting_matcher.py # HOG + logistic regression -> data/models/
   evaluate_handwriting.py     # held-out handwriting classifier metrics
   generate_model_data.py      # deterministic synthetic train/val/test splits
@@ -218,13 +223,14 @@ Set `OCR_BACKEND` in backend `.env`:
 Use `python scripts/benchmark_ocr.py --engines tesseract,demo,easyocr` to compare CER/WER once engines are installed.
 
 ### Handwriting-First Model (Phase H1)
-- **Data**: `scripts/generate_handwriting_data.py` renders 1440 synthetic word crops (12 catalogue medicines × 120 variants) with handwriting-style fonts, rotation and noise; 70/15/15 deterministic splits at seed `20261128` in gitignored `backend/data/handwriting/`.
-- **Training**: `scripts/train_handwriting_matcher.py` fits `HOGFeatureExtractor` → `LogisticRegression` and writes `backend/data/models/handwriting_medicine.joblib` plus a JSON metrics card. Test F1 0.7960 on synthetic held-out data (accuracy 0.8009).
-- **Evaluation**: `scripts/evaluate_handwriting.py --split test` applies the runtime `min_score` (default 0.35); precision 0.9710, recall 0.9306, F1 0.9504 with 9/216 abstentions on the synthetic test split.
-- **Runtime**: new `preprocess(mode="handwriting")` keeps denoised CLAHE grayscale so strokes stay separated; `segment_words()` joins letters with horizontal dilation, finds contours in reading order; `HandwritingEngine` maps confident crops to canonical names; downstream NLP/matching/confidence/verification are unchanged.
-- **Activation**: set `handwriting.enabled: true` in `config/handwriting.yaml`, enable `ocr.yaml` handwriting engine, set `OCR_BACKEND=handwriting`, and restart the server. Missing/disabled artifacts fail safe with `handwriting-unavailable`.
+- **Synthetic data**: `scripts/generate_handwriting_data.py` renders 1440 word crops (12 catalogue medicines × 120 variants) with handwriting-style fonts; seed `20261128`, 1008/216/216 split.
+- **Real data**: root `RxHand Original/` contains 5,578 labelled `128x128` word images and `Prescription_Labels.csv`; the folder is gitignored. `scripts/prepare_rxhand_dataset.py` lowercases labels, drops rare classes and writes stratified splits. The configured model uses 42 labels with ≥20 images: 1493/292/292 train/validation/test.
+- **Training**: `scripts/train_handwriting_matcher.py` fits `HOGFeatureExtractor` → `LogisticRegression` and writes gitignored artifacts/metrics cards. Synthetic test F1 0.7960; RxHand 42-class test accuracy 0.7603, macro F1 0.7177 before abstention.
+- **Evaluation**: `scripts/evaluate_handwriting.py --min-score 0.30` on the RxHand test split gives accuracy 0.7226, precision 0.9240, recall 0.8322, F1 0.8757, 29/292 abstentions. Use `--note` so reports state the real-data provenance.
+- **Runtime**: `preprocess(mode="handwriting")` keeps denoised CLAHE grayscale; `segment_words()` finds crops; `HandwritingEngine` emits `medicine: <predicted word>` via `candidate_prefix`; regex treats it as a medicine candidate and fuzzy matching maps brand words to the catalogue (verified `napa` → `Paracetamol`, `omeprazole` → `Omeprazole`).
+- **Activation**: config points at `data/models/handwriting_rxhand42.joblib`; set `handwriting.enabled: true` in `config/handwriting.yaml`, enable `ocr.yaml` handwriting engine, set `OCR_BACKEND=handwriting`, and restart. Missing/disabled artifacts fail safe with `handwriting-unavailable`.
 - **Status**: `/api/model-info` includes `trained_models.handwriting_medicine`; the React `ModelPanel` shows it.
-- **No clinical claim**: synthetic fonts are not real handwriting; see `plan/handwriting-plan.md` for the full protocol and limitations.
+- **No clinical claim**: the RxHand model is a closed 42-word vocabulary; real prescriptions beyond those labels are not recognised. See `plan/handwriting-plan.md`.
 
 ### NLP Pipeline
 - `extract_entities(text)` is the stable facade; it delegates to a cached `ExtractorPipeline`.
@@ -306,8 +312,9 @@ Based on the 10-week plan in README, Levels 1–3 and 5–10 are implemented, pl
 - [x] Expanded tests for auth, history, model info, evaluation metrics, and remote service architecture.
 - [x] Phase M1 synthetic trained models (medicine typo classifier + spaCy NER), data splits, artifacts, optional runtime flags and frontend model-status panel.
 - [x] Phase H1 handwriting-first word-crop classifier: synthetic handwriting generation, HOG classifier, OCR engine/preprocessing wiring, evaluation harness, API/frontend status and CI smoke test.
+- [x] RxHand real handwritten word dataset ingestion, 42-class model training, validation-selected threshold, held-out evaluation and candidate-prefix matching.
 
-Still out of scope: real handwriting recognition validated on real prescriptions, full-line CRNN/TrOCR handwriting OCR, strength/frequency/duration extraction directly from handwriting pixels, a real labeled prescription dataset, and clinical accuracy claims beyond synthetic evaluation.
+Still out of scope: full-line CRNN/TrOCR handwriting OCR, strength/frequency/duration extraction directly from handwriting pixels, a de-identified end-to-end prescription dataset with writer-level splits, and clinical accuracy claims. The RxHand word model is trained on real handwritten word images but covers only its 42 most frequent labels.
 
 ### Adding New Medicines
 Edit `backend/app/data/medicines.json` (the authoritative source) with entries following the schema:

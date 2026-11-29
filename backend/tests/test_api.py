@@ -59,7 +59,9 @@ def test_correlation_id_is_echoed() -> None:
 def test_model_info_and_evaluation() -> None:
     model = client.get("/api/model-info")
     assert model.status_code == 200
-    assert model.json()["trained_model"] is False
+    payload = model.json()
+    assert isinstance(payload["trained_model"], bool)
+    assert "trained_models" in payload
 
     evaluation = client.get("/api/evaluation")
     assert evaluation.status_code == 200

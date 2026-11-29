@@ -41,11 +41,12 @@ def _restore_classifier() -> None:
     set_handwriting_classifier(None)
 
 
-def test_handwriting_config_is_disabled_by_default() -> None:
+def test_handwriting_config_is_loaded() -> None:
     config = load_handwriting_config()
-    assert config["enabled"] is False
+    assert isinstance(config["enabled"], bool)
     assert config["seed"] == 20261128
     assert config["segmentation"]["max_words"] > 0
+    assert config["candidate_prefix"]
 
 
 def test_hog_features_are_fixed_length() -> None:
@@ -92,7 +93,11 @@ def test_generator_writes_disjoint_synthetic_splits(tmp_path: Path, monkeypatch:
     assert all(item["label"] for item in payload["samples"])
 
 
-def test_ocr_engine_is_registered_but_disabled_by_default() -> None:
+def test_ocr_engine_is_registered_and_fails_safe_when_disabled(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setitem(settings.handwriting, "enabled", False)
+    set_handwriting_classifier(None)
     assert "handwriting" in OCRRegistry.names()
     assert isinstance(resolve_engine("handwriting"), HandwritingEngine)
     assert get_handwriting_classifier().available() is False
@@ -111,6 +116,7 @@ def test_handwriting_engine_uses_injected_classifier(monkeypatch: pytest.MonkeyP
     result = extract_text(image, "handwriting")
     assert result.engine == "handwriting"
     assert "Paracetamol" in result.text
+    assert result.text.startswith(settings.handwriting["candidate_prefix"])
 
 
 def test_preprocess_supports_handwriting_mode() -> None:
@@ -138,3 +144,26 @@ def test_training_writes_artifact_and_metrics(tmp_path: Path, monkeypatch: pytes
     assert artifact.is_file()
     assert metadata["metrics"]["test"]["accuracy"] >= 0.0
     assert metadata["labels"]
+
+
+def test_rxhand_manifest_builder_creates_all_splits() -> None:
+    from scripts.prepare_rxhand_dataset import build_manifest
+
+    rows = [
+        {"image": f"P{i:04d}.jpg", "label": "napa", "source_text": "Napa"}
+        for i in range(10)
+    ]
+    rows += [
+        {"image": f"Q{i:04d}.jpg", "label": "omeprazole", "source_text": "Omeprazole"}
+        for i in range(10)
+    ]
+    payload = build_manifest(
+        rows,
+        min_count=5,
+        validation_fraction=0.2,
+        test_fraction=0.2,
+        seed=1,
+    )
+    assert payload["metadata"]["class_count"] == 2
+    assert payload["metadata"]["split_counts"]["train"] > 0
+    assert {sample["split"] for sample in payload["samples"]} == {"train", "validation", "test"}

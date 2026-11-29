@@ -1,20 +1,26 @@
 # Handwriting-first medicine extraction (Phase H1).
 #
 # Everything is off by default. The typed pipeline remains the safe baseline
-# until synthetic handwriting data is generated, a classifier is trained and
-# the flags below are explicitly enabled. All data is synthetic (no PHI).
+# until a classifier is trained and the flags below are explicitly enabled.
+# The default generator produces synthetic data; the configured artifact was
+# trained on the RxHand word dataset kept outside git (no PHI in the repo).
 handwriting:
-  enabled: false              # master switch for the handwriting OCR path
+  enabled: true               # master switch for the handwriting OCR path
   seed: 20261128
 
   data_dir: data/handwriting
   images_dir: data/handwriting/images
   manifest: data/handwriting/samples.json
   artifact_dir: data/models
-  artifact: data/models/handwriting_medicine.joblib
-  metadata: data/models/handwriting_medicine.json
-  # Minimum classifier probability before a word crop is accepted.
-  min_score: 0.35
+  # Trained from the RxHand word dataset (see scripts/prepare_rxhand_dataset.py).
+  # Generated artifacts are gitignored; retrain locally after cloning.
+  artifact: data/models/handwriting_rxhand42.joblib
+  metadata: data/models/handwriting_rxhand42.json
+  # Selected on the validation split of the RxHand dataset.
+  min_score: 0.30
+  # Prefix emitted predictions so the regex stage treats them as medicine
+  # candidates even when the text is a brand word rather than a catalogue name.
+  candidate_prefix: "medicine: "
 
   generator:
     # Handwriting-style fonts are auto-discovered; these are preferred names.

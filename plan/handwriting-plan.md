@@ -185,6 +185,54 @@ py scripts/evaluate_handwriting.py --data "C:\Users\User\MyMedData\words.json" `
 Point `config/handwriting.yaml` at the new artifact/metadata, enable the flags
 and restart. See `plan/custom-data-testing.md` for the other stages.
 
+## 6.5 RxHand real handwritten dataset run
+
+The repository root now contains `RxHand Original/` with 5,578 `128x128`
+grayscale word images and `Prescription_Labels.csv` (`Images`, `Text`). The
+folder is gitignored; no real prescription data is committed.
+
+`scripts/prepare_rxhand_dataset.py` lowercases label text, drops rare classes
+and builds deterministic stratified splits. The first attempt with labels seen
+at least 10 times produced 115 classes / 3,021 images and overfit (test F1
+0.4834). The configured model uses labels seen at least 20 times: 42 classes /
+2,077 images with 1,493 / 292 / 292 train / validation / test splits.
+
+From `backend/`:
+
+```powershell
+py scripts/prepare_rxhand_dataset.py `
+  --csv "../RxHand Original/Prescription_Labels.csv" `
+  --images "../RxHand Original/RxHand-Handwritten Prescription Word Image Dataset" `
+  --output "data/handwriting/rxhand_manifest_min20.json" `
+  --min-count 20 --seed 42
+
+py scripts/train_handwriting_matcher.py `
+  --data data/handwriting/rxhand_manifest_min20.json `
+  --artifact data/models/handwriting_rxhand42.joblib `
+  --metadata data/models/handwriting_rxhand42.json `
+  --seed 42 `
+  --note "Trained on RxHand real handwritten word images; downstream fuzzy matching maps predictions to the catalogue. Not a clinical claim."
+
+py scripts/evaluate_handwriting.py `
+  --data data/handwriting/rxhand_manifest_min20.json `
+  --artifact data/models/handwriting_rxhand42.joblib `
+  --split test --min-score 0.30 `
+  --note "RxHand real handwriting held-out test; word recognition only, not clinical accuracy."
+```
+
+Measured held-out results (`min_score=0.30`): accuracy 0.7226, precision 0.9240,
+recall 0.8322, F1 0.8757, 29/292 abstentions. Without abstention, the raw
+classifier reported test accuracy 0.7603 and macro F1 0.7177.
+
+`config/handwriting.yaml` now points at this artifact and the validation-selected
+threshold. Runtime predictions are emitted with the configured
+`candidate_prefix: "medicine: "` so the regex stage treats brand words as
+medicine candidates. Verified API examples: `omeprazole` → `Omeprazole`, and
+`napa` → `Paracetamol` through the existing fuzzy matcher.
+
+This is real handwriting data but a **closed 42-word vocabulary**. It is not
+clinical validation, and the remaining 1,727 rare labels are not recognised.
+
 ## 7. Testing and automation
 
 - `tests/test_handwriting.py` covers config defaults, font discovery, HOG shape,

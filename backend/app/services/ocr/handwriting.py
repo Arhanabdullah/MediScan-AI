@@ -1,8 +1,8 @@
-"""Optional handwriting OCR engine backed by the synthetic word classifier.
+"""Optional handwriting OCR engine backed by a trained word classifier.
 
 It does not attempt full handwriting text recognition. It segments word crops
-and maps each confident crop to a canonical medicine name, which the existing
-NLP/confidence/matching stages then process as usual.
+and emits each confident prediction as a medicine candidate. The existing
+NLP/confidence/matching stages then map that text to the medicine catalogue.
 """
 
 from __future__ import annotations
@@ -35,9 +35,10 @@ class HandwritingEngine(BaseOCREngine):
         if not classifier.available():
             return ""
         names: list[str] = []
+        prefix = str(self.config.get("candidate_prefix", ""))
         for crop in segment_words(image, self.config.get("segmentation")):
             prediction = classifier.predict(crop.image)
             if prediction:
-                names.append(prediction[0])
+                names.append(f"{prefix}{prediction[0]}")
         # One medicine may be split into several crops; keep order and dedupe.
         return "\n".join(dict.fromkeys(names))

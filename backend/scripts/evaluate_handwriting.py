@@ -5,7 +5,7 @@ Usage (from backend/):
     python scripts/evaluate_handwriting.py --split test --output reports/handwriting.json
     python scripts/evaluate_handwriting.py --data "C:\\path\\to\\samples.json" --artifact "C:\\path\\to\\model.joblib"
 
-Reports are synthetic-only unless you point at your own labelled data.
+Reports use a synthetic-only note by default; pass --note for custom datasets.
 """
 
 from __future__ import annotations
@@ -33,6 +33,7 @@ except ImportError as error:  # pragma: no cover - depends on optional packages
 from app.services.ml.handwriting_classifier import HandwritingMedicineClassifier
 
 CONFIG = settings.handwriting
+DEFAULT_NOTE = "Synthetic handwriting evaluation only. Not a real-handwriting or clinical accuracy claim."
 
 
 def _classification_metrics(expected: Counter, predicted: Counter) -> dict[str, float]:
@@ -54,6 +55,7 @@ def evaluate(
     artifact_path: Path,
     split: str,
     min_score: float | None = None,
+    note: str = DEFAULT_NOTE,
 ) -> dict[str, Any]:
     payload = json.loads(data_path.read_text(encoding="utf-8"))
     samples = [
@@ -100,7 +102,7 @@ def evaluate(
         "accuracy": round(correct / len(samples), 4),
         **metrics,
         "low_confidence_count": low_confidence,
-        "note": "Synthetic handwriting evaluation only. Not a real-handwriting or clinical accuracy claim.",
+        "note": note,
     }
 
 
@@ -114,10 +116,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--artifact", type=Path, default=ROOT / str(CONFIG["artifact"]))
     parser.add_argument("--split", default="test")
     parser.add_argument("--min-score", type=float, default=None)
+    parser.add_argument("--note", default=DEFAULT_NOTE, help="Provenance note written to the report.")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args(argv)
 
-    result = evaluate(args.data, args.artifact, args.split, args.min_score)
+    result = evaluate(args.data, args.artifact, args.split, args.min_score, args.note)
     print(json.dumps(result, indent=2))
     if args.output is not None:
         args.output.parent.mkdir(parents=True, exist_ok=True)

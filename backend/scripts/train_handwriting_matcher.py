@@ -1,7 +1,8 @@
-"""Train and evaluate the synthetic handwriting medicine word classifier.
+"""Train and evaluate a handwriting medicine word classifier.
 
 Produces a versioned joblib artifact plus a JSON metrics card. The held-out
-test split is never used for fitting. All data is synthetic font-rendered text.
+test split is never used for fitting. The default data is synthetic, but
+``--data`` and ``--note`` support real labelled word images kept outside git.
 """
 
 from __future__ import annotations
@@ -36,6 +37,7 @@ from app.services.ml.handwriting_features import HOGFeatureExtractor
 
 CONFIG = settings.handwriting
 MODEL_CONFIG = CONFIG["model"]
+DEFAULT_NOTE = "Trained only on synthetic font-rendered handwriting. Not real handwriting or a clinical claim."
 
 
 def _load(path: Path) -> tuple[dict[str, Any], list[dict[str, Any]]]:
@@ -74,6 +76,7 @@ def train(
     artifact_path: Path,
     metadata_path: Path,
     seed: int,
+    note: str = DEFAULT_NOTE,
 ) -> dict[str, Any]:
     payload, samples = _load(manifest_path)
     data_dir = manifest_path.parent
@@ -130,7 +133,7 @@ def train(
         "labels": sorted(set(y_train)),
         "split_counts": {name: len(items) for name, items in splits.items()},
         "metrics": evaluated,
-        "note": "Trained only on synthetic font-rendered handwriting. Not real handwriting or a clinical claim.",
+        "note": note,
     }
     artifact_path.parent.mkdir(parents=True, exist_ok=True)
     joblib.dump(
@@ -153,8 +156,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--artifact", type=Path, default=ROOT / str(CONFIG["artifact"]))
     parser.add_argument("--metadata", type=Path, default=ROOT / str(CONFIG["metadata"]))
     parser.add_argument("--seed", type=int, default=int(CONFIG.get("seed", 20261128)))
+    parser.add_argument("--note", default=DEFAULT_NOTE, help="Provenance note written to the metrics card.")
     args = parser.parse_args(argv)
-    train(args.data, args.artifact, args.metadata, args.seed)
+    train(args.data, args.artifact, args.metadata, args.seed, args.note)
     return 0
 
 

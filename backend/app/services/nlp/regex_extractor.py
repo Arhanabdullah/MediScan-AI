@@ -61,6 +61,11 @@ class RegexExtractor(EntityExtractorBase):
             return False
         if len(line) > self.max_medicine_line_length:
             return False
+        # A labelled prefix means an upstream recogniser already identified this
+        # as a medicine candidate (e.g. the handwriting classifier emits
+        # "medicine: napa" for a brand word not present in the catalogue).
+        if self.regexes["label_prefix"].match(line):
+            return True
         return bool(self.regexes["strength"].search(line) or self.regexes["form"].search(line))
 
     def _medicine_candidate(self, line: str) -> str:

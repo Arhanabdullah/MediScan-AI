@@ -117,6 +117,11 @@ def test_regex_extractor_supports_custom_entity_types() -> None:
     assert result["frequencies"][0]["value"] == "daily"
 
 
+def test_regex_extractor_treats_labelled_handwriting_candidate_as_medicine() -> None:
+    result = RegexExtractor().extract("medicine: napa")
+    assert any(entity["value"].lower() == "napa" for entity in result["medicine_names"])
+
+
 def test_pipeline_fallback_uses_first_extractor_with_entities() -> None:
     pipeline = ExtractorPipeline(
         [StubExtractor(), StubExtractor(_entity("Amoxicillin"))],
