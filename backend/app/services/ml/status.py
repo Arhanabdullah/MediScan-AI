@@ -8,7 +8,10 @@ from pathlib import Path
 from typing import Any
 
 from app.config import BACKEND_DIR, settings
-from app.services.ml.handwriting_classifier import get_handwriting_classifier
+from app.services.ml.handwriting_classifier import (
+    get_handwriting_classifier,
+    resolve_classifier_settings,
+)
 from app.services.ml.medicine_corrector import get_medicine_corrector
 
 
@@ -40,12 +43,29 @@ def get_trained_model_info() -> dict[str, Any]:
     ner_available = bool(
         ner_config.get("enabled") and spacy_installed and ner_model_path.exists()
     )
-    trained = bool(corrector_info["available"] or ner_available or handwriting_info["available"])
-    handwriting_artifact = BACKEND_DIR / str(handwriting_config.get("artifact", ""))
+
+    # Imported lazily to avoid a module cycle through the OCR registry.
+    from app.services.ocr.vision_llm import get_vision_llm_status
+
+    vision_status = get_vision_llm_status()
+    # ``trained_model`` describes locally trained artifacts; the external vision
+    # LLM is reported separately and does not imply a trained local model.
+    trained = bool(
+        corrector_info["available"]
+        or ner_available
+        or handwriting_info["available"]
+    )
+    handwriting_settings = resolve_classifier_settings(handwriting_config)
+    handwriting_artifact = BACKEND_DIR / str(handwriting_settings["artifact"])
+    hog_artifact = BACKEND_DIR / str(handwriting_settings["hog_artifact"])
     artifacts_present = bool(
         (BACKEND_DIR / str(corrector_config.get("artifact", ""))).is_file()
         or ner_model_path.exists()
         or handwriting_artifact.is_file()
+        or (
+            handwriting_settings.get("fallback_to_hog", True)
+            and hog_artifact.is_file()
+        )
     )
 
     return {
@@ -63,5 +83,6 @@ def get_trained_model_info() -> dict[str, Any]:
                 "metrics": ner_metadata.get("metrics", {}),
                 "note": ner_metadata.get("note", "No trained NER artifact is loaded."),
             },
+            "vision_llm": vision_status,
         },
     }

@@ -42,7 +42,7 @@ The system aims to:
 - Allow the user to confirm or edit uncertain results.
 - Present the final information in a structured and understandable format.
 
-The project's **primary focus is handwritten prescriptions**. A synthetic font-rendered handwriting word-crop classifier is implemented (Phase H1) and documented in `plan/handwriting-plan.md`; it is disabled by default until enabled in configuration. Printed prescriptions remain supported through Tesseract/EasyOCR/PaddleOCR.
+The project's **primary focus is handwritten prescriptions**. A handwriting word-crop classifier is implemented (Phase H1) and documented in `plan/handwriting-plan.md`; it is trained on synthetic font-rendered words and the real RxHand word dataset, and requires a locally trained, gitignored artifact. Phase H2 adds an optional transfer-learning CNN and a privacy-gated vision-LLM OCR engine, documented in `plan/transfer-learning-and-vlm.md`. Printed prescriptions remain supported through Tesseract/EasyOCR/PaddleOCR.
 
 ---
 

@@ -49,13 +49,15 @@ never used for fitting or threshold selection.
 | `backend/app/services/preprocess.py` | New `handwriting` mode: denoise + CLAHE without closing/morphology that would merge words |
 | `backend/app/services/handwriting/segmentation.py` | `segment_words()` — threshold, join letters, contours, reading order |
 | `backend/app/services/ml/handwriting_features.py` | HOG descriptor + sklearn transformer (no skimage dependency) |
-| `backend/app/services/ml/handwriting_classifier.py` | Lazy artifact loading, probability threshold, injectable test double |
+| `backend/app/services/ml/handwriting_classifier.py` | Lazy artifact loading, `.joblib`/`.pt` dispatch, probability threshold, injectable test double |
+| `backend/app/services/ml/handwriting_cnn.py` | Optional transfer-learning CNN inference, preprocessing and checkpoint loading |
+| `backend/scripts/train_handwriting_cnn.py` | Optional torchvision fine-tuning and metrics card |
 | `backend/app/services/ocr/handwriting.py` | `HandwritingEngine` registered as `handwriting` OCR backend |
-| `backend/app/services/ocr/__init__.py` | Always registers the engine so explicit selection reports `handwriting-unavailable` clearly |
-| `backend/config/ocr.yaml` | `handwriting` engine, priority 0, enabled false |
-| `backend/config/confidence.yaml` | `handwriting` OCR reliability score |
-| `backend/app/services/ml/status.py` | `/api/model-info` exposes `handwriting_medicine` status |
-| `frontend/src/components/ModelPanel.jsx` | Displays the handwriting model card |
+| `backend/app/services/ocr/__init__.py` | Always registers handwriting + vision LLM so explicit selection fails safe |
+| `backend/config/ocr.yaml` | `handwriting` engine, priority 0; optional `vision_llm` engine |
+| `backend/config/confidence.yaml` | `handwriting` and `vision_llm` OCR reliability scores |
+| `backend/app/services/ml/status.py` | `/api/model-info` exposes handwriting + vision-LLM status |
+| `frontend/src/components/ModelPanel.jsx` | Displays the handwriting and vision-LLM cards |
 
 ### Altered pipeline
 
@@ -233,12 +235,66 @@ medicine candidates. Verified API examples: `omeprazole` → `Omeprazole`, and
 This is real handwriting data but a **closed 42-word vocabulary**. It is not
 clinical validation, and the remaining 1,727 rare labels are not recognised.
 
+## 6.6 Optional deep backends (Phase H2)
+
+Two optional deep-model paths are implemented but disabled by default. The HOG
+model above remains the committed runtime classifier.
+
+### Transfer-learning word classifier
+
+`scripts/train_handwriting_cnn.py` fine-tunes a torchvision backbone on the same
+manifest and writes a gitignored checkpoint:
+
+- `backend/data/models/handwriting_cnn.pt`
+- `backend/data/models/handwriting_cnn.json`
+
+```powershell
+py -m pip install -r requirements-vision.txt
+py scripts/train_handwriting_cnn.py `
+  --data data/handwriting/rxhand_manifest_min20.json `
+  --arch resnet18 --device auto --seed 42 `
+  --note "RxHand word crops only; not a clinical claim."
+
+py scripts/evaluate_handwriting.py `
+  --data data/handwriting/rxhand_manifest_min20.json `
+  --artifact data/models/handwriting_cnn.pt `
+  --split test --min-score 0.30
+```
+
+Enable with `classifier.type: torchvision_cnn` in
+`backend/config/handwriting.yaml`. Missing torch or an invalid checkpoint falls
+back to the existing HOG `.joblib` artefact when `fallback_to_hog: true`.
+**No CNN metrics are recorded here yet**: torch is not installed in the current
+environment and the model has not been trained.
+
+### Vision LLM
+
+`app/services/ocr/vision_llm.py` implements a full-image OCR engine for
+OpenAI-compatible endpoints or local Ollama. It returns plain transcription
+text, which then flows through the existing regex, matching, confidence and
+verification stages. It is disabled by default because hosted providers receive
+the prescription image.
+
+```yaml
+# backend/config/ocr.yaml
+engines:
+  vision_llm:
+    enabled: true
+    provider: openai_compatible   # or ollama
+```
+
+Set `VISION_LLM_API_KEY` in the environment, never in YAML. See
+`plan/transfer-learning-and-vlm.md` for the full configuration, privacy rules,
+evaluation protocol and enablement gate.
+
 ## 7. Testing and automation
 
 - `tests/test_handwriting.py` covers config defaults, font discovery, HOG shape,
   thresholding, segmentation, deterministic split generation, engine
   registration/fallback, preprocessing and artifact training.
-- `py -m pytest -q` currently passes **60 tests**.
+- `tests/test_vision_models.py` covers CNN config dispatch, missing-torch
+  fallback and vision-LLM availability/secret-free status.
+- `py -m pytest -q` currently passes **70 tests**.
 - `.github/workflows/ci.yml` includes a handwriting job that generates a small
   synthetic set, trains, evaluates and uploads metrics cards on every push/PR.
 - Nightly scheduled CI can be enabled by adding a `schedule` trigger.
@@ -258,9 +314,14 @@ Ordered next experiments:
 1. Collect a small consented, de-identified handwritten word dataset outside
    the repo; re-train and compare with the synthetic baseline.
 2. Add unseen-name and unseen-font test splits to measure true generalisation.
-3. Add line segmentation + character-level CRNN/CTC once PyTorch is available.
-4. Extend labels to strength/frequency/duration spans in handwriting.
-5. Use verified user corrections (with explicit consent) as active-learning
+3. Train and compare the optional transfer-learning CNN with HOG on the same
+   held-out split; record only measured results.
+4. Benchmark an optional vision LLM against Tesseract/handwriting on a private,
+   labelled end-to-end set before changing defaults.
+5. Add line segmentation + character-level CRNN/CTC if word classification is
+   insufficient.
+6. Extend labels to strength/frequency/duration spans in handwriting.
+7. Use verified user corrections (with explicit consent) as active-learning
    labels, never committing patient images to git.
 
 All results must come from an actual run; do not claim clinical accuracy.

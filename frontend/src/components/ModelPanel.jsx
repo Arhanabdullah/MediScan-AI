@@ -6,6 +6,7 @@ const MODEL_LABELS = {
   handwriting_medicine: "Handwriting medicine reader",
   medicine_corrector: "Medicine typo corrector",
   ner: "Prescription entity recogniser",
+  vision_llm: "Vision LLM prescription reader",
 };
 
 function ModelPanel() {

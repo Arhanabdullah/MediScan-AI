@@ -22,6 +22,29 @@ handwriting:
   # candidates even when the text is a brand word rather than a catalogue name.
   candidate_prefix: "medicine: "
 
+  # Classifier backend: "hog_logreg" (sklearn joblib) or "torchvision_cnn" (.pt).
+  # The CNN is opt-in and disabled until a checkpoint has been trained and
+  # evaluated on held-out data. Keep hog_logreg as the safe default.
+  classifier:
+    type: hog_logreg
+    artifact: data/models/handwriting_rxhand42.joblib
+    metadata: data/models/handwriting_rxhand42.json
+    min_score: 0.30
+    # Keep a working HOG artifact if the optional torch checkpoint is missing.
+    fallback_to_hog: true
+    torch:
+      arch: resnet18
+      artifact: data/models/handwriting_cnn.pt
+      metadata: data/models/handwriting_cnn.json
+      image_size: 224
+      batch_size: 32
+      epochs: 15
+      lr: 0.001
+      weight_decay: 0.0001
+      freeze_backbone_epochs: 3
+      device: auto
+      num_workers: 0
+
   generator:
     # Handwriting-style fonts are auto-discovered; these are preferred names.
     preferred_fonts: ["LHANDW.TTF", "FRSCRIPT.TTF", "comic.ttf"]

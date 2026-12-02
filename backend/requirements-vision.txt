@@ -1,0 +1,8 @@
+# Optional vision dependencies for transfer-learning CNN training/inference.
+# Keep these out of requirements.txt so the default API/CI install stays light.
+# Torch wheels are platform- and Python-version-specific; if the default index
+# has no wheel for your interpreter, use a supported Python version or the
+# official PyTorch install selector (https://pytorch.org/get-started/locally/).
+-r requirements.txt
+torch>=2.2,<3
+torchvision>=0.17,<1

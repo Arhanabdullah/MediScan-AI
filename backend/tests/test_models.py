@@ -159,4 +159,10 @@ def test_model_info_exposes_trained_model_status() -> None:
         "handwriting_medicine",
         "medicine_corrector",
         "ner",
+        "vision_llm",
     }
+    assert payload["trained_models"]["handwriting_medicine"]["classifier_type"] in {
+        "hog_logreg",
+        "torchvision_cnn",
+    }
+    assert payload["trained_models"]["vision_llm"]["available"] is False

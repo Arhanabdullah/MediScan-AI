@@ -73,8 +73,24 @@ def load_model_config() -> dict[str, Any]:
 def load_ocr_config() -> dict[str, Any]:
     """OCR engine registry configuration."""
     data = load_yaml("ocr.yaml")
-    if not isinstance(data.get("engines"), dict) or not data["engines"]:
+    engines = data.get("engines")
+    if not isinstance(engines, dict) or not engines:
         raise ValueError("ocr.yaml must define at least one engine.")
+    vision = engines.get("vision_llm")
+    if vision is not None:
+        if not isinstance(vision, dict):
+            raise ValueError("ocr.yaml engines.vision_llm must be a mapping")
+        provider = str(vision.get("provider", "openai_compatible")).lower()
+        if provider not in {"openai_compatible", "ollama"}:
+            raise ValueError(
+                "ocr.yaml engines.vision_llm.provider must be 'openai_compatible' or 'ollama'"
+            )
+        if vision.get("enabled"):
+            missing = [key for key in ("model", "api_base") if not vision.get(key)]
+            if missing:
+                raise ValueError(
+                    f"ocr.yaml vision_llm is missing: {', '.join(missing)}"
+                )
     return data
 
 
@@ -88,6 +104,22 @@ def load_handwriting_config() -> dict[str, Any]:
     missing = [key for key in required if not isinstance(data.get(key), dict)]
     if missing:
         raise ValueError(f"handwriting.yaml is missing mappings: {', '.join(missing)}")
+
+    classifier = data.get("classifier")
+    if classifier is not None:
+        if not isinstance(classifier, dict):
+            raise ValueError("handwriting.yaml classifier must be a mapping")
+        classifier_type = str(classifier.get("type", "hog_logreg")).lower()
+        if classifier_type not in {"hog_logreg", "torchvision_cnn"}:
+            raise ValueError(
+                "handwriting.yaml classifier.type must be 'hog_logreg' or 'torchvision_cnn'"
+            )
+        if classifier_type == "torchvision_cnn" and not isinstance(
+            classifier.get("torch"), dict
+        ):
+            raise ValueError(
+                "handwriting.yaml classifier.torch must be a mapping for torchvision_cnn"
+            )
     return data
 
 

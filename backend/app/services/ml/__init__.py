@@ -5,9 +5,12 @@ from __future__ import annotations
 from .handwriting_classifier import (
     HandwritingMedicineClassifier,
     get_handwriting_classifier,
+    load_handwriting_artifact,
     reset_handwriting_classifier,
+    resolve_classifier_settings,
     set_handwriting_classifier,
 )
+from .handwriting_cnn import TorchHandwritingClassifier, torch_available
 from .medicine_corrector import (
     MedicineCorrector,
     get_medicine_corrector,
@@ -19,11 +22,15 @@ from .status import get_trained_model_info
 __all__ = [
     "HandwritingMedicineClassifier",
     "MedicineCorrector",
+    "TorchHandwritingClassifier",
     "get_handwriting_classifier",
     "get_medicine_corrector",
     "get_trained_model_info",
+    "load_handwriting_artifact",
     "reset_handwriting_classifier",
     "reset_medicine_corrector",
+    "resolve_classifier_settings",
     "set_handwriting_classifier",
     "set_medicine_corrector",
+    "torch_available",
 ]

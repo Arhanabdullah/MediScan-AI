@@ -24,6 +24,27 @@ engines:
     enabled: true
     priority: 0
     preferred_preprocess: handwriting
+  # Optional vision-LLM full-prescription transcription. Off by default because
+  # hosted providers receive the image (possible PHI). Set enabled: true and put
+  # the API key in the environment variable below - never in this file.
+  # provider: openai_compatible | ollama
+  vision_llm:
+    enabled: false
+    priority: 4
+    preferred_preprocess: enhanced
+    provider: openai_compatible
+    model: gpt-4.1-mini
+    api_base: https://api.openai.com/v1
+    api_key_env: VISION_LLM_API_KEY
+    timeout_seconds: 60
+    max_tokens: 1024
+    temperature: 0
+    prompt: |
+      Transcribe this handwritten prescription image exactly.
+      Return plain text only, preserving line order. Include medicine names,
+      strengths, forms, frequencies and durations when visible. Do not diagnose,
+      prescribe or add medical advice. Write [unclear] for any token you cannot
+      read; never guess.
   demo:
     enabled: true
     priority: 99

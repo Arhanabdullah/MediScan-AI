@@ -2,14 +2,18 @@
 
 ## Current system
 
-MediScan-AI's **primary focus is handwritten prescription medicine extraction**. The handwriting word-crop classifier (Phase H1) is implemented and evaluated on synthetic font-rendered data but is disabled by default, so the typed pipeline remains the safe baseline until handwriting is explicitly enabled in `backend/config/handwriting.yaml` + `backend/config/ocr.yaml`. Phase M1 typo/NER models remain as supporting layers for OCR text. No clinical claims are made.
+MediScan-AI's **primary focus is handwritten prescription medicine extraction**. The handwriting word-crop classifier (Phase H1) is implemented and evaluated on synthetic font-rendered data and on the real RxHand word set; it is enabled in committed configuration but requires a locally trained artifact that is not committed. Phase H2 adds an optional transfer-learning CNN and an optional vision-LLM OCR engine, both disabled by default. Phase M1 typo/NER models remain as supporting layers for OCR text. No clinical claims are made.
 
 ```text
 Handwritten prescription image (primary)
   -> OpenCV preprocessing (handwriting mode: denoise + CLAHE, preserve gaps)
-  -> handwriting word segmentation + HOG classifier -> medicine names
-  -> raw text (canonical medicine names)
+  -> handwriting word segmentation + HOG or transfer-learning CNN -> medicine names
+  -> raw text (medicine candidates)
   -> entity extraction / fuzzy matching / confidence / verification
+
+Optional full-image handwriting path
+  -> OpenCV preprocessing (enhanced)
+  -> vision LLM transcription -> raw text -> existing downstream stages
 
 Typed prescription image (fallback)
   -> OpenCV preprocessing (threshold / enhanced)
@@ -45,9 +49,10 @@ Implemented in `backend/app/services/ocr/` with a registry and engine implementa
 
 - `tesseract`: `pytesseract` when available
 - `easyocr` / `paddleocr`: optional heavy engines imported lazily when selected
-- `handwriting`: word-crop medicine classifier (Phase H1), enabled via config + trained artifact
+- `handwriting`: word-crop medicine classifier (Phase H1), enabled via config + trained artifact; HOG `.joblib` is the default, optional torchvision `.pt` checkpoints are supported
+- `vision_llm`: optional full-image transcription through an OpenAI-compatible endpoint or local Ollama; off by default because hosted providers receive the image
 - `demo`: synthetic fixture fallback so the app runs without any OCR engine installed
-- `OCR_BACKEND=auto`: try engines in `backend/config/ocr.yaml` priority order, then fall back to demo. Use `OCR_BACKEND=handwriting` for handwriting-only scans.
+- `OCR_BACKEND=auto`: try engines in `backend/config/ocr.yaml` priority order, then fall back to demo. Use `OCR_BACKEND=handwriting` for handwriting-only scans, or `OCR_BACKEND=vision_llm` to make the VLM authoritative.
 
 Engine priority, options and fallback live in YAML configuration rather than code.
 
@@ -94,7 +99,8 @@ Implemented in `backend/app/services/confidence/` as versioned models behind a r
 Implemented harnesses:
 
 - `backend/scripts/evaluate.py`: CER/WER and medicine precision/recall/F1 on synthetic text samples
-- `backend/scripts/benchmark_ocr.py`: CER/WER per available OCR engine on synthetic images
+- `backend/scripts/benchmark_ocr.py`: CER/WER per available OCR engine on synthetic or private labelled images; can include `vision_llm`
+- `backend/scripts/evaluate_handwriting.py`: held-out word-crop metrics with runtime abstention for `.joblib` or `.pt`
 - `backend/scripts/tune_pipeline.py`: matching threshold sweep and confidence calibration
 
 `GET /api/evaluation` exposes the same synthetic baseline as `scripts/evaluate.py`.
@@ -171,6 +177,49 @@ editing. Missing artifacts fail safe with `handwriting-unavailable`, and
 Commands and real-data guidance: `plan/handwriting-plan.md`. The RxHand folder
 is gitignored; keep real prescriptions outside version control.
 
+## Optional deep models (Phase H2)
+
+Both H2 paths are implemented but disabled by default. They must not replace the
+measured HOG baseline until evaluated on held-out data. Full setup, privacy and
+enablement details are in `plan/transfer-learning-and-vlm.md`.
+
+### Transfer-learning word classifier
+
+`scripts/train_handwriting_cnn.py` fine-tunes a torchvision ImageNet backbone on
+the same word-crop manifest used by HOG. Supported architectures include
+ResNet-18/34/50, MobileNetV3 and EfficientNet-B0. Training freezes the backbone
+for the first epochs, applies class weights and train-only augmentation, selects
+the checkpoint by validation macro-F1 and evaluates test once.
+
+- Checkpoint: `backend/data/models/handwriting_cnn.pt` (gitignored)
+- Metrics card: `backend/data/models/handwriting_cnn.json` (gitignored)
+- Runtime switch: `classifier.type: torchvision_cnn` in `config/handwriting.yaml`
+- Safe fallback: `fallback_to_hog: true` uses the existing `.joblib` model when
+  torch or the checkpoint is unavailable
+- `scripts/evaluate_handwriting.py` detects `.joblib` vs `.pt`
+- `/api/model-info` reports classifier type, architecture, artifact and metrics
+
+No CNN metrics are reported here because torch is not installed in the current
+environment and no CNN has been trained. Do not compare it with HOG until both
+are evaluated on the same split.
+
+### Vision-LLM OCR
+
+`app/services/ocr/vision_llm.py` implements an OCR engine for full prescription
+images. Supported transports are OpenAI-compatible `/chat/completions` and local
+Ollama `/api/generate`. The model returns plain transcription text, which is
+then passed through the existing regex/extraction, fuzzy matching, confidence
+and verification stages.
+
+- Disabled by default in `config/ocr.yaml`
+- API key read from `VISION_LLM_API_KEY` (never YAML)
+- Explicit selection: `OCR_BACKEND=vision_llm`
+- Hosted providers receive the image: do not use real PHI without consent,
+  agreement and retention controls
+- No VLM metric is reported here; benchmark transcription only on a private
+  labelled set with `scripts/benchmark_ocr.py`
+- Hallucination is possible, so user verification remains mandatory
+
 ## Trained models (Phase M1 — supporting)
 
 Two optional models are implemented with reproducible synthetic datasets, fixed
@@ -208,12 +257,13 @@ Service optimization Phases 1–5 are implemented: protocols, structured logging
 
 Experiments, in order:
 
-1. **Primary (Phase H1, done on synthetic data):** handwriting word-crop classifier; see `plan/handwriting-plan.md` for results and gaps.
-2. Collect real consented, de-identified handwritten word images outside the repo and re-train; compare against the synthetic baseline.
-3. Add unseen-name/unseen-font splits to measure generalisation.
-4. Explore full-line CRNN/TrOCR once PyTorch and a suitable labelled dataset exist.
-5. Extend handwriting labels to strength/frequency/duration spans.
-6. Typed-pipeline experiments remain: compare Tesseract/EasyOCR/PaddleOCR with `benchmark_ocr.py`, measure preprocessing impact, and keep Phase M1 typo/NER models as supporting layers.
+1. **Primary (Phase H1, done on synthetic + RxHand word data):** handwriting word-crop HOG classifier; see `plan/handwriting-plan.md` for results and gaps.
+2. **Phase H2 (implemented, awaiting measured runs):** compare the optional transfer-learning CNN with HOG on the same held-out split.
+3. Add unseen-name/unseen-font and writer-level splits to measure generalisation.
+4. Benchmark an optional vision LLM against Tesseract/handwriting on a private labelled end-to-end set before enabling it by default.
+5. Explore full-line CRNN/TrOCR once PyTorch and a suitable labelled dataset exist.
+6. Extend handwriting labels to strength/frequency/duration spans.
+7. Typed-pipeline experiments remain: compare Tesseract/EasyOCR/PaddleOCR with `benchmark_ocr.py`, measure preprocessing impact, and keep Phase M1 typo/NER models as supporting layers.
 
 Model artifacts remain gitignored and are only enabled after measured results exist. No
 accuracy claim may be made outside the defined synthetic splits.
