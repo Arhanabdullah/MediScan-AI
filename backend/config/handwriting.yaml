@@ -26,7 +26,14 @@ handwriting:
   # The CNN is opt-in and disabled until a checkpoint has been trained and
   # evaluated on held-out data. Keep hog_logreg as the safe default.
   classifier:
-    type: hog_logreg
+  type: torchvision_cnn
+  fallback_to_hog: true
+  torch:
+    artifact: data/models/handwriting_cnn.pt
+    metadata: data/models/handwriting_cnn.json
+    image_size: 224
+    min_score: 0.30
+    device: auto
     artifact: data/models/handwriting_rxhand42.joblib
     metadata: data/models/handwriting_rxhand42.json
     min_score: 0.30
@@ -34,9 +41,13 @@ handwriting:
     fallback_to_hog: true
     torch:
       arch: resnet18
+      # Checkpoint plus metrics card written by scripts/train_handwriting_cnn.py.
+      # The checkpoint stores its own labels and preprocessing constants; the
+      # runtime values below override only image size and device.
       artifact: data/models/handwriting_cnn.pt
       metadata: data/models/handwriting_cnn.json
       image_size: 224
+      min_score: 0.30
       batch_size: 32
       epochs: 15
       lr: 0.001

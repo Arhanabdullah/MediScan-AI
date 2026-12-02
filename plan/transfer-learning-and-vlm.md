@@ -51,10 +51,11 @@ committed. Retrain locally after cloning.
 | `backend/config/handwriting.yaml` | `classifier.type`, artefacts, training hyperparameters, HOG fallback |
 | `backend/config/loader.py` | Validates classifier type and torch block |
 | `backend/app/services/ml/handwriting_cnn.py` | Lazy torch import, model builder, freeze helpers, preprocessing, checkpoint inference |
-| `backend/app/services/ml/handwriting_classifier.py` | Dispatches `.joblib` vs `.pt`, preserves the `predict_proba` contract, safe HOG fallback |
+| `backend/app/services/ml/handwriting_classifier.py` | Lazy `HandwritingClassifier` adapter, `.joblib`/`.pt` dispatch, label mapping, thresholding, safe HOG fallback |
 | `backend/scripts/train_handwriting_cnn.py` | Fine-tuning, validation checkpoint selection, metrics card |
 | `backend/scripts/evaluate_handwriting.py` | Evaluates either `.joblib` or `.pt` with the runtime abstention threshold |
 | `backend/tests/test_vision_models.py` | Configuration and missing-dependency safety tests |
+| `backend/tests/test_handwriting_cnn_integration.py` | Lazy loading, checkpoint labels, image size, threshold, invalid input and fallback tests |
 
 ### Data format
 
@@ -131,9 +132,16 @@ py scripts/evaluate_handwriting.py `
   --note "RxHand real handwriting held-out test; word recognition only, not clinical accuracy."
 ```
 
+A local 15-epoch CPU run completed on the RxHand 42-label split and the
+checkpoint reloaded successfully. At the default `--min-score 0.30` the held-out
+test split (292 word crops) scored 0.9315 accuracy with 0.9416 precision, 0.9384
+recall and 0.9400 F1, with one abstention. The checkpoint and metrics card are
+gitignored and not committed; this is one local word-recognition run, not a
+clinical or comparative claim.
+
 ### Activation
 
-Only after held-out metrics exist and are acceptable:
+After held-out metrics exist and are acceptable:
 
 ```yaml
 # backend/config/handwriting.yaml

@@ -241,10 +241,16 @@ class TorchHandwritingClassifier:
         self.config = dict(config or {})
         self.metadata = dict(metadata or {})
         self.labels = [str(label) for label in labels]
+        if not self.labels:
+            raise ValueError("A torch handwriting classifier requires labels")
         self.classes_ = np.asarray(self.labels)
         self.image_size = int(self.config.get("image_size", DEFAULT_IMAGE_SIZE))
+        if self.image_size < 1:
+            raise ValueError("image_size must be >= 1")
         self.mean = tuple(float(value) for value in self.config.get("mean", DEFAULT_MEAN))
         self.std = tuple(float(value) for value in self.config.get("std", DEFAULT_STD))
+        if len(self.mean) != 3 or len(self.std) != 3:
+            raise ValueError("mean/std must each contain three values")
         self.device = resolve_device(self.config.get("device", "auto"), self.torch)
         self.model = model.to(self.device)
         self.model.eval()
@@ -274,6 +280,92 @@ class TorchHandwritingClassifier:
         return probabilities.detach().cpu().numpy()
 
 
+def _checkpoint_labels(checkpoint: dict[str, Any]) -> list[str]:
+    """Resolve class labels, preferring the index order stored in class_to_idx."""
+    raw_labels = checkpoint.get("labels", [])
+    labels = (
+        [str(label) for label in raw_labels]
+        if isinstance(raw_labels, (list, tuple))
+        else []
+    )
+
+    class_to_idx = checkpoint.get("class_to_idx")
+    if isinstance(class_to_idx, dict) and class_to_idx:
+        try:
+            pairs = sorted(
+                ((str(label), int(index)) for label, index in class_to_idx.items()),
+                key=lambda item: item[1],
+            )
+        except (TypeError, ValueError) as error:
+            raise ValueError("checkpoint class_to_idx is invalid") from error
+        ordered = [label for label, _ in pairs]
+        indices = [index for _, index in pairs]
+        if indices != list(range(len(indices))):
+            raise ValueError(
+                "checkpoint class_to_idx must use contiguous zero-based indices"
+            )
+        if labels and labels != ordered:
+            logger.warning(
+                "handwriting_cnn_label_mismatch",
+                extra={"output_summary": "using class_to_idx order from checkpoint"},
+            )
+        labels = ordered
+
+    if not labels:
+        raise ValueError("checkpoint is missing its label mapping")
+    if len(set(labels)) != len(labels):
+        raise ValueError("checkpoint contains duplicate labels")
+    return labels
+
+
+def _checkpoint_runtime_config(
+    checkpoint: dict[str, Any],
+    config: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Merge checkpoint preprocessing with explicit runtime overrides."""
+    runtime_config = dict(config or {})
+    checkpoint_size = checkpoint.get("image_size", DEFAULT_IMAGE_SIZE)
+    configured_size = runtime_config.get("image_size", checkpoint_size)
+    try:
+        image_size = int(configured_size)
+    except (TypeError, ValueError) as error:
+        raise ValueError("image_size must be an integer") from error
+    if image_size < 1:
+        raise ValueError("image_size must be >= 1")
+
+    try:
+        checkpoint_size_int = int(checkpoint_size)
+    except (TypeError, ValueError):
+        checkpoint_size_int = None
+    if checkpoint_size_int is not None and checkpoint_size_int != image_size:
+        logger.warning(
+            "handwriting_cnn_preprocess_mismatch",
+            extra={
+                "output_summary": (
+                    f"config image_size={image_size} differs from "
+                    f"checkpoint image_size={checkpoint_size_int}"
+                )
+            },
+        )
+
+    mean = runtime_config.get("mean", checkpoint.get("mean", DEFAULT_MEAN))
+    std = runtime_config.get("std", checkpoint.get("std", DEFAULT_STD))
+    try:
+        mean = tuple(float(value) for value in mean)
+        std = tuple(float(value) for value in std)
+    except (TypeError, ValueError) as error:
+        raise ValueError("checkpoint mean/std must be numeric") from error
+    if len(mean) != 3 or len(std) != 3:
+        raise ValueError("checkpoint mean/std must each contain three values")
+
+    return {
+        "device": str(runtime_config.get("device", "auto")),
+        "image_size": image_size,
+        "mean": mean,
+        "std": std,
+    }
+
+
 def load_torch_classifier(artifact: Path, config: dict[str, Any] | None = None) -> Any | None:
     """Load a ``.pt`` checkpoint and return a probability adapter, or ``None``."""
     if not artifact.is_file():
@@ -289,26 +381,25 @@ def load_torch_classifier(artifact: Path, config: dict[str, Any] | None = None) 
         checkpoint = _safe_torch_load(artifact, torch)
         if not isinstance(checkpoint, dict) or "state_dict" not in checkpoint:
             raise ValueError("checkpoint must be a mapping containing state_dict")
-        arch = str(checkpoint.get("arch", "resnet18"))
-        labels = [str(label) for label in checkpoint.get("labels", [])]
-        if not labels and isinstance(checkpoint.get("class_to_idx"), dict):
-            labels = [
-                label
-                for label, _ in sorted(
-                    checkpoint["class_to_idx"].items(), key=lambda item: int(item[1])
-                )
-            ]
-        if not labels:
-            raise ValueError("checkpoint is missing its label mapping")
+
+        runtime_config = dict(config or {})
+        configured_arch = str(runtime_config.get("arch", "")).strip().lower()
+        arch = str(checkpoint.get("arch") or configured_arch or "resnet18").lower()
+        if configured_arch and configured_arch != arch:
+            logger.warning(
+                "handwriting_cnn_architecture_mismatch",
+                extra={
+                    "output_summary": (
+                        f"config arch={configured_arch} differs from checkpoint arch={arch}; "
+                        "loading checkpoint arch"
+                    )
+                },
+            )
+        labels = _checkpoint_labels(checkpoint)
+        runtime = _checkpoint_runtime_config(checkpoint, runtime_config)
 
         model = create_model(arch, len(labels), pretrained=False)
         model.load_state_dict(checkpoint["state_dict"])
-        runtime = {
-            "device": (config or {}).get("device", "auto"),
-            "image_size": int(checkpoint.get("image_size", DEFAULT_IMAGE_SIZE)),
-            "mean": checkpoint.get("mean", DEFAULT_MEAN),
-            "std": checkpoint.get("std", DEFAULT_STD),
-        }
         return TorchHandwritingClassifier(model, labels, runtime)
     except Exception as error:
         logger.warning("handwriting_cnn_load_failed", extra={"output_summary": str(error)})

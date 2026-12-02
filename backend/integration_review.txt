@@ -1,0 +1,1687 @@
+
+========== app\services\ml\handwriting_cnn.py ==========
+"""Optional transfer-learning CNN backend for handwritten word crops.
+
+PyTorch and torchvision are optional training/runtime dependencies. They are
+imported lazily so the default lightweight install keeps using the HOG + logistic
+regression artefact. The persisted checkpoint contains the architecture, label
+mapping, preprocessing constants and the ``state_dict``.
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import threading
+from pathlib import Path
+from typing import Any
+
+import cv2
+import numpy as np
+
+from app.services.logging import get_logger
+
+logger = get_logger("ml")
+
+SUPPORTED_ARCHITECTURES = (
+    "resnet18",
+    "resnet34",
+    "resnet50",
+    "mobilenet_v3_small",
+    "mobilenet_v3_large",
+    "efficientnet_b0",
+)
+DEFAULT_IMAGE_SIZE = 224
+DEFAULT_MEAN = (0.485, 0.456, 0.406)
+DEFAULT_STD = (0.229, 0.224, 0.225)
+
+_torch_lock = threading.Lock()
+_torch_modules: tuple[Any, Any] | None = None
+
+
+def _import_torch() -> tuple[Any, Any]:
+    """Import torch + torchvision once, raising a clear optional-dependency error."""
+    global _torch_modules
+    with _torch_lock:
+        if _torch_modules is not None:
+            return _torch_modules
+        if (
+            importlib.util.find_spec("torch") is None
+            or importlib.util.find_spec("torchvision") is None
+        ):
+            raise ImportError(
+                "PyTorch/torchvision are not installed. "
+                "Install the optional vision requirements: pip install -r requirements-vision.txt"
+            )
+        import torch  # optional dependency - imported only when used
+        from torchvision import models  # optional dependency - imported only when used
+
+        _torch_modules = (torch, models)
+        return _torch_modules
+
+
+def torch_available() -> bool:
+    try:
+        _import_torch()
+    except ImportError:
+        return False
+    return True
+
+
+def resolve_device(requested: str | None = None, torch: Any | None = None) -> str:
+    """Resolve ``auto|cpu|cuda|mps`` to a device string available on this machine."""
+    if torch is None:
+        torch, _ = _import_torch()
+    value = (requested or "auto").lower()
+    if value == "auto":
+        if torch.cuda.is_available():
+            return "cuda"
+        mps = getattr(torch.backends, "mps", None)
+        if mps is not None and mps.is_available():
+            return "mps"
+        return "cpu"
+    if value.startswith("cuda") and not torch.cuda.is_available():
+        return "cpu"
+    if value == "mps":
+        mps = getattr(torch.backends, "mps", None)
+        if mps is None or not mps.is_available():
+            return "cpu"
+    return value
+
+
+def get_classifier_head(model: Any) -> Any | None:
+    """Return the final classification layer for a supported torchvision model."""
+    if hasattr(model, "fc"):
+        return model.fc
+    classifier = getattr(model, "classifier", None)
+    if classifier is None:
+        return None
+    if hasattr(classifier, "__getitem__"):
+        try:
+            return classifier[-1]
+        except (IndexError, KeyError, TypeError):
+            return None
+    return classifier
+
+
+def freeze_backbone(model: Any, arch: str, trainable: bool = False) -> None:
+    """Freeze/unfreeze all parameters while keeping the classifier head trainable."""
+    for parameter in model.parameters():
+        parameter.requires_grad = bool(trainable)
+    head = get_classifier_head(model)
+    if head is not None:
+        for parameter in head.parameters():
+            parameter.requires_grad = True
+
+
+def replace_classifier_head(
+    model: Any,
+    num_classes: int,
+    torch_module: Any | None = None,
+) -> Any:
+    """Replace the final layer with a fresh ``num_classes`` linear head."""
+    if num_classes < 1:
+        raise ValueError("num_classes must be >= 1")
+    torch = torch_module or _import_torch()[0]
+    head = get_classifier_head(model)
+    if head is None or not hasattr(head, "in_features"):
+        raise RuntimeError(
+            f"Cannot replace the classifier head for {type(model).__name__}"
+        )
+
+    new_head = torch.nn.Linear(int(head.in_features), int(num_classes))
+    if isinstance(getattr(model, "fc", None), torch.nn.Module):
+        model.fc = new_head
+        return model
+
+    classifier = getattr(model, "classifier", None)
+    if isinstance(classifier, torch.nn.Sequential):
+        classifier[-1] = new_head
+        return model
+    if classifier is not None:
+        model.classifier = new_head
+        return model
+    raise RuntimeError(
+        f"Cannot replace the classifier head for {type(model).__name__}"
+    )
+
+
+def create_model(
+    arch: str,
+    num_classes: int,
+    pretrained: bool = False,
+) -> Any:
+    """Build a torchvision transfer-learning model with a fresh classifier head.
+
+    Pretrained torchvision builders enforce ``num_classes == len(weights.meta
+    ['categories'])`` (usually 1000) when ``weights`` is supplied. Transfer
+    learning therefore loads the backbone *without* a ``num_classes`` override
+    and replaces the final head afterwards. This keeps the ImageNet features and
+    gives a randomly initialised head for the target classes.
+    """
+    if arch not in SUPPORTED_ARCHITECTURES:
+        raise ValueError(
+            f"Unsupported architecture '{arch}'. Choose one of: {', '.join(SUPPORTED_ARCHITECTURES)}"
+        )
+    torch, models = _import_torch()
+    builder = getattr(models, arch, None)
+    if builder is None:  # pragma: no cover - guarded by SUPPORTED_ARCHITECTURES
+        raise ValueError(f"torchvision has no model named '{arch}'")
+
+    weights = None
+    if pretrained:
+        get_weights = getattr(models, "get_model_weights", None)
+        if get_weights is None:
+            # Very old torchvision releases only support the deprecated flag.
+            model = builder(pretrained=True)
+            return replace_classifier_head(model, num_classes, torch)
+        try:
+            weights = get_weights(arch).DEFAULT
+        except Exception as error:  # network-independent metadata lookup can fail
+            raise RuntimeError(
+                f"Pretrained weights for '{arch}' are unavailable; pass --no-pretrained."
+            ) from error
+
+    try:
+        model = builder(weights=weights)
+    except TypeError:  # older torchvision signatures
+        model = builder(pretrained=weights is not None)
+    return replace_classifier_head(model, num_classes, torch)
+
+
+def image_to_tensor(
+    image: np.ndarray,
+    image_size: int | tuple[int, int] = DEFAULT_IMAGE_SIZE,
+    mean: tuple[float, ...] = DEFAULT_MEAN,
+    std: tuple[float, ...] = DEFAULT_STD,
+    torch: Any | None = None,
+) -> Any:
+    """Convert a grayscale/BGR OpenCV crop to a normalised RGB batch tensor."""
+    if torch is None:
+        torch, _ = _import_torch()
+    if image is None or getattr(image, "size", 0) == 0:
+        raise ValueError("Cannot prepare an empty handwriting image")
+
+    if isinstance(image_size, (list, tuple)):
+        width, height = int(image_size[0]), int(image_size[1])
+    else:
+        width = height = int(image_size)
+
+    if image.ndim == 2:
+        rgb = cv2.cvtColor(image, cv2.COLOR_GRAY2RGB)
+    elif image.ndim == 3 and image.shape[2] == 4:
+        rgb = cv2.cvtColor(image, cv2.COLOR_BGRA2RGB)
+    elif image.ndim == 3:
+        rgb = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
+    else:
+        raise ValueError(f"Unsupported handwriting image shape: {image.shape}")
+
+    resized = cv2.resize(rgb, (width, height), interpolation=cv2.INTER_AREA)
+    values = resized.astype(np.float32) / 255.0
+    values = (values - np.asarray(mean, dtype=np.float32)) / np.asarray(std, dtype=np.float32)
+    return torch.from_numpy(values.transpose(2, 0, 1)).unsqueeze(0)
+
+
+def _safe_torch_load(path: Path, torch: Any) -> Any:
+    try:
+        return torch.load(path, map_location="cpu", weights_only=True)
+    except TypeError:  # older torch releases do not accept weights_only
+        return torch.load(path, map_location="cpu")
+
+
+class TorchHandwritingClassifier:
+    """Probability adapter exposing the same interface as the sklearn pipeline."""
+
+    def __init__(
+        self,
+        model: Any,
+        labels: list[str],
+        config: dict[str, Any] | None = None,
+        metadata: dict[str, Any] | None = None,
+        torch_module: Any | None = None,
+    ) -> None:
+        self.torch, _ = _import_torch() if torch_module is None else (torch_module, None)
+        self.config = dict(config or {})
+        self.metadata = dict(metadata or {})
+        self.labels = [str(label) for label in labels]
+        self.classes_ = np.asarray(self.labels)
+        self.image_size = int(self.config.get("image_size", DEFAULT_IMAGE_SIZE))
+        self.mean = tuple(float(value) for value in self.config.get("mean", DEFAULT_MEAN))
+        self.std = tuple(float(value) for value in self.config.get("std", DEFAULT_STD))
+        self.device = resolve_device(self.config.get("device", "auto"), self.torch)
+        self.model = model.to(self.device)
+        self.model.eval()
+
+    def available(self) -> bool:
+        return self.model is not None and bool(self.labels)
+
+    def predict_proba(self, values: list[np.ndarray]) -> np.ndarray:
+        if not self.available():
+            return np.zeros((0, len(self.labels)), dtype=np.float32)
+        tensors = [
+            image_to_tensor(
+                image,
+                image_size=self.image_size,
+                mean=self.mean,
+                std=self.std,
+                torch=self.torch,
+            )
+            for image in values
+        ]
+        if not tensors:
+            return np.zeros((0, len(self.labels)), dtype=np.float32)
+        batch = self.torch.cat(tensors, dim=0).to(self.device)
+        with self.torch.no_grad():
+            logits = self.model(batch)
+            probabilities = self.torch.softmax(logits, dim=1)
+        return probabilities.detach().cpu().numpy()
+
+
+def load_torch_classifier(artifact: Path, config: dict[str, Any] | None = None) -> Any | None:
+    """Load a ``.pt`` checkpoint and return a probability adapter, or ``None``."""
+    if not artifact.is_file():
+        return None
+    if not torch_available():
+        logger.warning(
+            "handwriting_cnn_unavailable",
+            extra={"output_summary": "torch/torchvision missing"},
+        )
+        return None
+    try:
+        torch, _ = _import_torch()
+        checkpoint = _safe_torch_load(artifact, torch)
+        if not isinstance(checkpoint, dict) or "state_dict" not in checkpoint:
+            raise ValueError("checkpoint must be a mapping containing state_dict")
+        arch = str(checkpoint.get("arch", "resnet18"))
+        labels = [str(label) for label in checkpoint.get("labels", [])]
+        if not labels and isinstance(checkpoint.get("class_to_idx"), dict):
+            labels = [
+                label
+                for label, _ in sorted(
+                    checkpoint["class_to_idx"].items(), key=lambda item: int(item[1])
+                )
+            ]
+        if not labels:
+            raise ValueError("checkpoint is missing its label mapping")
+
+        model = create_model(arch, len(labels), pretrained=False)
+        model.load_state_dict(checkpoint["state_dict"])
+        runtime = {
+            "device": (config or {}).get("device", "auto"),
+            "image_size": int(checkpoint.get("image_size", DEFAULT_IMAGE_SIZE)),
+            "mean": checkpoint.get("mean", DEFAULT_MEAN),
+            "std": checkpoint.get("std", DEFAULT_STD),
+        }
+        return TorchHandwritingClassifier(model, labels, runtime)
+    except Exception as error:
+        logger.warning("handwriting_cnn_load_failed", extra={"output_summary": str(error)})
+        return None
+
+========== app\services\ml\handwriting_classifier.py ==========
+
+========== app\services\ml\medicine_corrector.py ==========
+"""Lazy inference for the synthetic OCR-typo medicine classifier."""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+import re
+import threading
+from pathlib import Path
+from typing import Any
+
+from app.config import BACKEND_DIR, settings
+from app.services.logging import get_logger
+
+logger = get_logger("ml")
+
+CONFIG: dict[str, Any] = settings.model["medicine_corrector"]
+_lock = threading.Lock()
+_instance: MedicineCorrector | None = None  # type: ignore[name-defined]
+_injected: Any | None = None
+
+
+def _normalize(value: str) -> str:
+    value = value.lower().strip()
+    value = re.sub(r"^\s*(?:\d+[.)]?|[-•*])\s*", "", value)
+    value = re.sub(r"[^a-z0-9\s]+", " ", value)
+    return re.sub(r"\s+", " ", value).strip()
+
+
+def _load_metadata() -> dict[str, Any]:
+    path = BACKEND_DIR / str(CONFIG.get("metadata", "data/models/medicine_corrector.json"))
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        return payload if isinstance(payload, dict) else {}
+    except (OSError, json.JSONDecodeError):
+        return {}
+
+
+class MedicineCorrector:
+    """Thin wrapper around the persisted sklearn pipeline."""
+
+    def __init__(
+        self,
+        pipeline: Any | None,
+        metadata: dict[str, Any] | None = None,
+        config: dict[str, Any] | None = None,
+    ) -> None:
+        self.pipeline = pipeline
+        self.metadata = dict(metadata or {})
+        self.config = dict(config or CONFIG)
+
+    def available(self) -> bool:
+        return self.pipeline is not None and hasattr(self.pipeline, "predict_proba")
+
+    def predict(self, text: str) -> tuple[str, float] | None:
+        """Return (canonical_name, probability) when confident, else None."""
+        if not self.available():
+            return None
+        normalized = _normalize(text)
+        if not normalized:
+            return None
+        try:
+            probabilities = self.pipeline.predict_proba([normalized])[0]
+            index = int(probabilities.argmax())
+            score = float(probabilities[index])
+            label = str(self.pipeline.classes_[index])
+        except Exception as error:
+            logger.warning("medicine_corrector_failed", extra={"output_summary": str(error)})
+            return None
+        if score < float(self.config.get("min_score", 0.6)):
+            return None
+        return label, round(score, 3)
+
+    def info(self) -> dict[str, Any]:
+        return {
+            "name": self.metadata.get("name", "medicine-corrector"),
+            "version": self.metadata.get("version", "untrained"),
+            "enabled": bool(self.config.get("enabled", False)),
+            "available": self.available(),
+            "method": self.metadata.get("method", "not trained"),
+            "metrics": self.metadata.get("metrics", {}),
+            "note": self.metadata.get(
+                "note", "No trained medicine corrector artifact is loaded."
+            ),
+        }
+
+
+def _load_pipeline() -> Any | None:
+    if not CONFIG.get("enabled", False):
+        return None
+    if importlib.util.find_spec("sklearn") is None or importlib.util.find_spec("joblib") is None:
+        logger.warning("medicine_corrector_unavailable", extra={"output_summary": "sklearn/joblib missing"})
+        return None
+    artifact = BACKEND_DIR / str(CONFIG.get("artifact", "data/models/medicine_corrector.joblib"))
+    if not artifact.is_file():
+        return None
+    try:
+        import joblib
+
+        payload = joblib.load(artifact)
+        return payload.get("pipeline") if isinstance(payload, dict) else payload
+    except Exception as error:
+        logger.warning("medicine_corrector_load_failed", extra={"output_summary": str(error)})
+        return None
+
+
+def get_medicine_corrector() -> MedicineCorrector:
+    global _instance
+    with _lock:
+        if _instance is None:
+            pipeline = _injected if _injected is not None else _load_pipeline()
+            _instance = MedicineCorrector(pipeline, _load_metadata())
+        return _instance
+
+
+def set_medicine_corrector(corrector: Any | None) -> None:
+    """Inject a corrector for tests/custom deployments."""
+    global _instance, _injected
+    with _lock:
+        _injected = corrector
+        _instance = None
+
+
+def reset_medicine_corrector() -> None:
+    """Clear cached inference state (called after training or config changes)."""
+    global _instance
+    with _lock:
+        _instance = None
+
+========== app\services\medicines\matcher.py ==========
+"""Fuzzy medicine matching with optional phonetic and form-aware scoring."""
+
+from __future__ import annotations
+
+import re
+from difflib import SequenceMatcher
+from functools import lru_cache
+from typing import Any
+
+from app.config import settings
+from app.services.ml import get_medicine_corrector
+from app.services.protocols import EntityResult, MedicineMatchDict
+
+from .models import Medicine
+from .provider import get_repository
+
+try:
+    from rapidfuzz import fuzz
+except ImportError:
+    fuzz = None
+
+try:  # optional - a built-in Soundex fallback is always available
+    from jellyfish import metaphone as _metaphone
+except ImportError:
+    _metaphone = None
+
+MATCHING: dict[str, Any] = settings.matching
+MODEL_CONFIG: dict[str, Any] = settings.model["medicine_corrector"]
+_CACHE_SIZE = int(MATCHING.get("score_cache_size", 8192))
+
+
+@lru_cache(maxsize=_CACHE_SIZE)
+def normalize(value: str) -> str:
+    value = value.lower().strip()
+    value = re.sub(r"^\s*(?:\d+[.)]?|[-•*])\s*", "", value)
+    value = re.sub(r"[^a-z0-9\s]+", " ", value)
+    return re.sub(r"\s+", " ", value).strip()
+
+
+@lru_cache(maxsize=_CACHE_SIZE)
+def _score(left: str, right: str) -> float:
+    if fuzz is not None:
+        return fuzz.ratio(left, right) / 100
+    return SequenceMatcher(None, left, right).ratio()
+
+
+_SOUNDEX_CODES = {
+    **dict.fromkeys("BFPV", "1"),
+    **dict.fromkeys("CGJKQSXZ", "2"),
+    **dict.fromkeys("DT", "3"),
+    "L": "4",
+    "N": "5",
+    "R": "6",
+}
+
+
+def _soundex(value: str) -> str:
+    letters = [char for char in value.upper() if char.isalpha()]
+    if not letters:
+        return ""
+    output = [letters[0]]
+    previous = _SOUNDEX_CODES.get(letters[0], "")
+    for char in letters[1:]:
+        code = _SOUNDEX_CODES.get(char, "")
+        if code:
+            if code != previous:
+                output.append(code)
+            previous = code
+        else:
+            previous = ""
+    return ("".join(output) + "000")[:4]
+
+
+@lru_cache(maxsize=_CACHE_SIZE)
+def phonetic_key(value: str) -> str:
+    """Metaphone when jellyfish is installed, otherwise deterministic Soundex."""
+    word = normalize(value)
+    if not word:
+        return ""
+    if _metaphone is not None:
+        try:
+            return str(_metaphone(word)).upper()
+        except Exception:
+            pass
+    return _soundex(word)
+
+
+_INDEX_CACHE: tuple[tuple, list[tuple[Medicine, tuple[str, ...]]]] | None = None
+
+
+def _index() -> list[tuple[Medicine, tuple[str, ...]]]:
+    """Normalise the vocabulary once, rebuilding when the repository changes."""
+    global _INDEX_CACHE
+    medicines = get_repository().all()
+    signature = tuple(
+        (item.id, item.name, item.generic_name, item.strength, item.form, tuple(item.aliases), item.min_score)
+        for item in medicines
+    )
+    if _INDEX_CACHE is None or _INDEX_CACHE[0] != signature:
+        # Normalise once so case/punctuation differences never cost similarity.
+        _INDEX_CACHE = (
+            signature,
+            [(item, tuple(dict.fromkeys(normalize(name) for name in item.search_names if normalize(name)))) for item in medicines],
+        )
+    return _INDEX_CACHE[1]
+
+
+def _combined_score(
+    candidate: str,
+    names: tuple[str, ...],
+    model_suggestion: tuple[str, float] | None = None,
+) -> float:
+    best = max((_score(candidate, name) for name in names if name), default=0.0)
+    if best < 1.0:
+        if MATCHING.get("phonetic_enabled", True):
+            candidate_key = phonetic_key(candidate)
+            if candidate_key:
+                phonetic_match = 1.0 if any(
+                    phonetic_key(name) == candidate_key for name in names if name
+                ) else 0.0
+                weight = min(1.0, max(0.0, float(MATCHING.get("phonetic_weight", 0.2))))
+                best = (1.0 - weight) * best + weight * phonetic_match
+
+        # Optional trained corrector: only boosts catalogue entries it was
+        # trained to recognise, and never replaces the fuzzy result outright.
+        if model_suggestion and normalize(model_suggestion[0]) in names:
+            model_weight = min(1.0, max(0.0, float(MODEL_CONFIG.get("weight", 0.4))))
+            best = (1.0 - model_weight) * best + model_weight * model_suggestion[1]
+    return best
+
+
+def _bonus(medicine: Medicine, strength: str | None, form: str | None) -> float:
+    bonus = 0.0
+    if strength and medicine.strength and normalize(strength) == normalize(medicine.strength):
+        bonus += float(MATCHING.get("strength_bonus", 0.05))
+    if form and medicine.form:
+        candidate_form = normalize(form).rstrip("s")
+        stored_form = normalize(medicine.form).rstrip("s")
+        if candidate_form and candidate_form == stored_form:
+            bonus += float(MATCHING.get("form_bonus", 0.02))
+    return bonus
+
+
+def match_medicine(
+    text: str,
+    strength: str | None = None,
+    form: str | None = None,
+    min_score: float | None = None,
+) -> MedicineMatchDict | None:
+    """Return the best eligible fuzzy match, or None below the threshold."""
+    candidate = normalize(text)
+    if not candidate:
+        return None
+
+    model_suggestion: tuple[str, float] | None = None
+    if MODEL_CONFIG.get("enabled", False):
+        prediction = get_medicine_corrector().predict(text)
+        if prediction is not None:
+            model_suggestion = (prediction[0], prediction[1])
+
+    scored = sorted(
+        (
+            (_combined_score(candidate, names, model_suggestion), medicine)
+            for medicine, names in _index()
+        ),
+        key=lambda item: item[0],
+        reverse=True,
+    )
+
+    global_min = float(MATCHING.get("min_score", 0.0)) if min_score is None else min_score
+    chosen_index = -1
+    chosen_score = 0.0
+    chosen_medicine: Medicine | None = None
+
+    for index, (raw_score, medicine) in enumerate(scored):
+        final_score = min(1.0, raw_score + _bonus(medicine, strength, form))
+        threshold = max(global_min, float(medicine.min_score or 0.0))
+        if final_score >= threshold:
+            chosen_index, chosen_score, chosen_medicine = index, final_score, medicine
+            break
+
+    if chosen_medicine is None:
+        return None
+
+    alternatives = [
+        medicine.name
+        for score, medicine in scored[chosen_index + 1 :]
+        if score > float(MATCHING.get("alternative_threshold", 0.35))
+    ][: int(MATCHING.get("max_alternatives", 3))]
+
+    match_score = round(chosen_score, 3)
+    confidence = round(
+        min(
+            float(MATCHING.get("confidence_cap", 0.99)),
+            float(MATCHING.get("base_confidence", 0.45))
+            + float(MATCHING.get("score_scale", 0.55)) * match_score,
+        ),
+        3,
+    )
+
+    return {
+        "id": chosen_medicine.id,
+        "text": text,
+        "matched_name": chosen_medicine.name,
+        "generic_name": chosen_medicine.generic_name,
+        "strength": strength or chosen_medicine.strength,
+        "form": form or chosen_medicine.form,
+        "match_score": match_score,
+        "confidence": confidence,
+        "alternatives": alternatives,
+    }
+
+
+def match_entities(entities: EntityResult) -> list[MedicineMatchDict]:
+    """Pair detected strengths/forms with medicine candidates and score each."""
+    strengths = [entity["value"] for entity in entities["strengths"]]
+    forms = [entity["value"] for entity in entities["forms"]]
+    matches: list[MedicineMatchDict] = []
+    match_weight = float(MATCHING.get("match_confidence_weight", 0.7))
+    entity_weight = float(MATCHING.get("entity_confidence_weight", 0.3))
+
+    for index, entity in enumerate(entities["medicine_names"]):
+        strength = strengths[index] if index < len(strengths) else (strengths[0] if strengths else None)
+        form = forms[index] if index < len(forms) else (forms[0] if forms else None)
+        match = match_medicine(entity["value"], strength, form)
+        if match is None:
+            continue
+        match["confidence"] = round(
+            match_weight * match["confidence"] + entity_weight * entity["confidence"],
+            3,
+        )
+        matches.append(match)
+
+    return matches
+
+========== app\services\ocr\handwriting.py ==========
+"""Optional handwriting OCR engine backed by a trained word classifier.
+
+It does not attempt full handwriting text recognition. It segments word crops
+and emits each confident prediction as a medicine candidate. The existing
+NLP/confidence/matching stages then map that text to the medicine catalogue.
+"""
+
+from __future__ import annotations
+
+import numpy as np
+
+from app.config import settings
+from app.services.handwriting import segment_words
+from app.services.ml import get_handwriting_classifier
+
+from .base import BaseOCREngine
+
+
+class HandwritingEngine(BaseOCREngine):
+    name = "handwriting"
+    display_name = "Handwriting medicine classifier"
+    preferred_preprocess = "handwriting"
+
+    def __init__(self, **options: object) -> None:
+        super().__init__(**options)
+        self.config = settings.handwriting
+
+    def available(self) -> bool:
+        return bool(self.config.get("enabled", False)) and bool(
+            get_handwriting_classifier().available()
+        )
+
+    def _extract(self, image: np.ndarray) -> str:
+        classifier = get_handwriting_classifier()
+        if not classifier.available():
+            return ""
+        names: list[str] = []
+        prefix = str(self.config.get("candidate_prefix", ""))
+        for crop in segment_words(image, self.config.get("segmentation")):
+            prediction = classifier.predict(crop.image)
+            if prediction:
+                names.append(f"{prefix}{prediction[0]}")
+        # One medicine may be split into several crops; keep order and dedupe.
+        return "\n".join(dict.fromkeys(names))
+
+========== app\services\handwriting\segmentation.py ==========
+"""Lightweight word-crop segmentation for handwritten prescription lines."""
+
+from __future__ import annotations
+
+from typing import NamedTuple
+
+import cv2
+import numpy as np
+
+from app.config import settings
+
+
+class WordCrop(NamedTuple):
+    """A detected word crop with its position in the source image."""
+
+    image: np.ndarray
+    x: int
+    y: int
+    width: int
+    height: int
+
+
+def segment_words(image: np.ndarray, config: dict | None = None) -> list[WordCrop]:
+    """Split a grayscale/colour prescription image into candidate word crops.
+
+    Letters inside a handwritten word are joined with a horizontal dilation,
+    then word regions are found with contours. Crops are returned in reading
+    order. On noisy or empty images the whole image is returned as one crop so
+    downstream classification still gets a chance to run.
+    """
+    cfg = dict(config or settings.handwriting.get("segmentation", {}))
+    if image is None or getattr(image, "size", 0) == 0:
+        return []
+    gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY) if image.ndim == 3 else image
+    if gray.ndim != 2 or gray.size == 0:
+        return []
+
+    inverted = cv2.bitwise_not(gray)
+    _, binary = cv2.threshold(inverted, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+    horizontal = int(cfg.get("horizontal_kernel", 12))
+    vertical = int(cfg.get("vertical_kernel", 3))
+    kernel_h = cv2.getStructuringElement(cv2.MORPH_RECT, (max(1, horizontal), 1))
+    kernel_v = cv2.getStructuringElement(cv2.MORPH_RECT, (1, max(1, vertical)))
+    joined = cv2.dilate(binary, kernel_h, iterations=1)
+    joined = cv2.morphologyEx(joined, cv2.MORPH_CLOSE, kernel_v, iterations=1)
+
+    contours, _ = cv2.findContours(joined, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    min_width = int(cfg.get("min_word_width", 18))
+    min_height = int(cfg.get("min_word_height", 18))
+    boxes = []
+    for contour in contours:
+        x, y, width, height = cv2.boundingRect(contour)
+        if width >= min_width and height >= min_height and width < gray.shape[1] and height < gray.shape[0]:
+            boxes.append((x, y, width, height))
+
+    boxes.sort(key=lambda box: (box[1], box[0]))
+    max_words = int(cfg.get("max_words", 12))
+    crops: list[WordCrop] = []
+    for x, y, width, height in boxes[:max_words]:
+        pad = 4
+        left, right = max(0, x - pad), min(gray.shape[1], x + width + pad)
+        top, bottom = max(0, y - pad), min(gray.shape[0], y + height + pad)
+        crop = cv2.copyMakeBorder(
+            gray[top:bottom, left:right], pad, pad, pad, pad, cv2.BORDER_CONSTANT, value=255
+        )
+        crops.append(WordCrop(crop, x, y, width, height))
+
+    if not crops:
+        crops.append(WordCrop(gray.copy(), 0, 0, gray.shape[1], gray.shape[0]))
+    return crops
+
+========== app\main.py ==========
+from __future__ import annotations
+
+import json
+import time
+import uuid
+from datetime import datetime, timezone
+from pathlib import Path
+
+from fastapi import Depends, FastAPI, File, HTTPException, Request, Response, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from sqlalchemy.orm import Session
+
+from app.auth import get_current_user, get_optional_user
+from app.config import BACKEND_DIR, settings
+from app.db import Base, engine, get_db
+from app.models import DetectedMedicine, Prescription, User
+from app.schemas import (
+    Entity,
+    EvaluationResponse,
+    HealthResponse,
+    HistoryItem,
+    ImageSize,
+    MedicineMatch,
+    ModelInfoResponse,
+    ResultDetail,
+    ScanResponse,
+    Token,
+    UserCreate,
+    UserLogin,
+    UserOut,
+    VerificationRequest,
+    VerificationResponse,
+)
+from app.services.confidence import calculate_breakdown, get_registry
+from app.services.evaluation import evaluate_samples
+from app.services.logging import bind_correlation_id, get_logger, log_stage
+from app.services.medicines import get_repository, match_entities
+from app.services.ml import get_trained_model_info
+from app.services.nlp import extract_entities
+from app.services.ocr import extract_text, preferred_preprocess_mode
+from app.services.preprocess import preprocess_image
+from app.services.protocols import ConfidenceContext
+from app.services.security import create_access_token, hash_password, verify_password
+from app.services.telemetry import METRICS
+
+app = FastAPI(title=settings.project_name, version="0.2.0")
+Base.metadata.create_all(bind=engine)
+
+pipeline_logger = get_logger("pipeline")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origins,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+DISCLAIMER = (
+    "MediScan-AI is an educational prescription digitization and medicine-name extraction "
+    "prototype. It is not a diagnostic system, prescribing system, or substitute for "
+    "professional medical advice. Verify all extracted information with a qualified professional."
+)
+
+ALLOWED_TYPES = {"image/png", "image/jpeg", "image/webp", "image/bmp", "image/tiff"}
+ALLOWED_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tif", ".tiff"}
+
+SCANS: dict[str, dict] = {}
+VERIFICATIONS: dict[str, dict] = {}
+
+
+async def _read_upload(upload: UploadFile) -> bytes:
+    content_type = (upload.content_type or "").lower()
+    suffix = Path(upload.filename or "").suffix.lower()
+
+    if content_type not in ALLOWED_TYPES and suffix not in ALLOWED_SUFFIXES:
+        raise HTTPException(status_code=415, detail="Upload a PNG, JPEG, WEBP, BMP, or TIFF image.")
+
+    data = await upload.read()
+    if not data:
+        raise HTTPException(status_code=400, detail="Uploaded file is empty.")
+    if len(data) > settings.max_upload_bytes:
+        raise HTTPException(status_code=413, detail="Uploaded file is too large.")
+    return data
+
+
+def _save_image(user_id: int, scan_id: str, filename: str, data: bytes) -> Path:
+    suffix = Path(filename).suffix.lower()
+    if suffix not in ALLOWED_SUFFIXES:
+        suffix = ".png"
+    directory = settings.upload_dir / str(user_id)
+    directory.mkdir(parents=True, exist_ok=True)
+    path = directory / f"{scan_id}{suffix}"
+    path.write_bytes(data)
+    return path
+
+
+def _delete_image(path: str) -> None:
+    Path(path).unlink(missing_ok=True)
+
+
+def _scan_from_db(prescription: Prescription) -> dict:
+    stored = prescription.response_json or {}
+    if stored:
+        return stored
+
+    return {
+        "scan_id": prescription.id,
+        "filename": prescription.filename,
+        "raw_text": prescription.raw_text,
+        "ocr_engine": prescription.ocr_engine,
+        "overall_confidence": prescription.overall_confidence,
+        "warnings": prescription.warnings or [],
+        "medicines": [
+            {
+                "id": str(medicine.id),
+                "text": medicine.text,
+                "matched_name": medicine.matched_name,
+                "generic_name": medicine.generic_name,
+                "strength": medicine.strength,
+                "form": medicine.form,
+                "match_score": medicine.match_score,
+                "confidence": medicine.confidence,
+                "alternatives": [],
+            }
+            for medicine in prescription.detected_medicines
+        ],
+    }
+
+
+@app.get("/api/health", response_model=HealthResponse)
+async def health() -> HealthResponse:
+    return HealthResponse(
+        status="ok",
+        service=settings.project_name,
+        ocr_backend=settings.ocr_backend,
+        medicine_count=get_repository().count(),
+    )
+
+
+@app.get("/health", response_model=HealthResponse, include_in_schema=False)
+async def root_health() -> HealthResponse:
+    return await health()
+
+
+@app.get("/api/metrics", include_in_schema=False)
+async def metrics(format: str = "prometheus") -> Response:
+    """In-process pipeline metrics. Labels contain no text, filenames or PHI."""
+    if format == "json":
+        return JSONResponse(METRICS.snapshot())
+    return Response(
+        METRICS.render_prometheus(),
+        media_type="text/plain; version=0.0.4; charset=utf-8",
+    )
+
+
+@app.get("/api/confidence/models", include_in_schema=False)
+async def confidence_models() -> dict:
+    """Registered confidence models and A/B status (no patient data)."""
+    registry = get_registry()
+    return {
+        "default": registry.default_name,
+        "fallback": registry.fallback_name,
+        "models": registry.names(),
+        "ab_enabled": bool(registry.ab.get("enabled")),
+    }
+
+
+@app.post("/api/auth/register", response_model=UserOut)
+async def register(payload: UserCreate, db: Session = Depends(get_db)) -> UserOut:
+    existing = db.query(User).filter((User.username == payload.username) | (User.email == payload.email)).first()
+    if existing:
+        raise HTTPException(status_code=409, detail="Username or email is already registered.")
+
+    user = User(
+        username=payload.username,
+        email=payload.email,
+        password_hash=hash_password(payload.password),
+    )
+    db.add(user)
+    db.commit()
+    db.refresh(user)
+    return user
+
+
+@app.post("/api/auth/login", response_model=Token)
+async def login(payload: UserLogin, db: Session = Depends(get_db)) -> Token:
+    user = db.query(User).filter(User.username == payload.username).first()
+    if not user or not verify_password(payload.password, user.password_hash):
+        raise HTTPException(status_code=401, detail="Incorrect username or password.")
+    return Token(access_token=create_access_token(user.username))
+
+
+@app.get("/api/me", response_model=UserOut)
+async def me(current_user: User = Depends(get_current_user)) -> UserOut:
+    return current_user
+
+
+def _model_status_note(status: dict) -> str:
+    if status["trained_model"]:
+        return "Synthetic trained models are active. See MODEL.md for limitations."
+    if status.get("artifacts_present"):
+        return (
+            "Trained models exist but are disabled by default; enable them in "
+            "config/handwriting.yaml / config/model.yaml and config/ocr.yaml. "
+            "See MODEL.md for limitations."
+        )
+    return "No trained ML/DL model is active. See MODEL.md for the experiment roadmap."
+
+
+@app.get("/api/model-info", response_model=ModelInfoResponse)
+async def model_info() -> ModelInfoResponse:
+    model_status = get_trained_model_info()
+    return ModelInfoResponse(
+        name="MediScan-AI Baseline",
+        version="0.4.0",
+        approach="handwriting-first medicine extraction with typed-pipeline fallback",
+        ocr_backend=settings.ocr_backend,
+        extraction="word-crop handwriting classifier plus pluggable regex/spaCy/transformer/trained-NER extraction",
+        matching="repository-backed RapidFuzz with phonetic, strength/form and optional trained-corrector scoring",
+        confidence="versioned weighted model registry with an explainable breakdown",
+        trained_model=model_status["trained_model"],
+        note=_model_status_note(model_status),
+        trained_models=model_status["models"],
+    )
+
+
+@app.get("/api/evaluation", response_model=EvaluationResponse)
+async def evaluation() -> EvaluationResponse:
+    sample_path = BACKEND_DIR / "data" / "eval_samples.json"
+    with sample_path.open(encoding="utf-8") as file:
+        samples = json.load(file)
+    return EvaluationResponse(**evaluate_samples(samples))
+
+
+@app.post("/api/scan", response_model=ScanResponse)
+@app.post("/api/prescription/analyze", response_model=ScanResponse, include_in_schema=False)
+@app.post("/api/upload", response_model=ScanResponse, include_in_schema=False)
+async def scan(
+    request: Request,
+    response: Response,
+    file: UploadFile = File(...),
+    current_user: User | None = Depends(get_optional_user),
+    db: Session = Depends(get_db),
+) -> ScanResponse:
+    response.headers["X-Correlation-ID"] = bind_correlation_id(request.headers.get("X-Correlation-ID"))
+    started = time.perf_counter()
+    data = await _read_upload(file)
+
+    mode = preferred_preprocess_mode(settings.ocr_backend)
+    try:
+        processed, size, warnings = preprocess_image(data, mode=mode)
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+
+    ocr_result = extract_text(processed, settings.ocr_backend)
+    raw_text, ocr_engine, ocr_warnings = ocr_result
+    warnings.extend(ocr_warnings)
+    entities = extract_entities(raw_text)
+    medicines: list[MedicineMatch] = []
+
+    with log_stage("medicine_matching", output_summary=f"{len(entities['medicine_names'])} candidates"):
+        for match in match_entities(entities):
+            medicines.append(MedicineMatch(**match))
+
+    with log_stage("confidence"):
+        breakdown = calculate_breakdown(
+            ConfidenceContext(
+                raw_text=raw_text,
+                entities=entities,
+                medicines=[medicine.model_dump() for medicine in medicines],
+                ocr_engine=ocr_engine,
+                warnings=warnings,
+            )
+        )
+        overall_confidence = breakdown.overall
+        pipeline_logger.info(
+            "confidence_breakdown",
+            extra={
+                "output_summary": str(
+                    {
+                        "components": breakdown.components,
+                        "model": breakdown.metadata.get("model"),
+                        "strategy": breakdown.metadata.get("strategy"),
+                        "fallback_used": breakdown.metadata.get("fallback_used", False),
+                    }
+                )
+            },
+        )
+
+    scan_result = ScanResponse(
+        scan_id=str(uuid.uuid4()),
+        filename=file.filename or "prescription",
+        image_size=ImageSize(**size),
+        ocr_engine=ocr_engine,
+        raw_text=raw_text,
+        entities={key: [Entity(**entity) for entity in value] for key, value in entities.items()},
+        medicines=medicines,
+        overall_confidence=overall_confidence,
+        warnings=warnings,
+        disclaimer=DISCLAIMER,
+    )
+    SCANS[scan_result.scan_id] = scan_result.model_dump()
+
+    if current_user:
+        image_path = _save_image(current_user.id, scan_result.scan_id, scan_result.filename, data)
+        prescription = Prescription(
+            id=scan_result.scan_id,
+            user_id=current_user.id,
+            filename=scan_result.filename,
+            image_path=str(image_path),
+            raw_text=scan_result.raw_text,
+            ocr_engine=scan_result.ocr_engine,
+            overall_confidence=scan_result.overall_confidence,
+            warnings=scan_result.warnings,
+            response_json=scan_result.model_dump(),
+        )
+        db.add(prescription)
+        db.flush()
+        for medicine in medicines:
+            db.add(
+                DetectedMedicine(
+                    prescription_id=scan_result.scan_id,
+                    text=medicine.text,
+                    matched_name=medicine.matched_name,
+                    generic_name=medicine.generic_name,
+                    strength=medicine.strength,
+                    form=medicine.form,
+                    match_score=medicine.match_score,
+                    confidence=medicine.confidence,
+                )
+            )
+        db.commit()
+
+    METRICS.inc("scans_total", engine=ocr_engine, has_warnings=bool(warnings))
+    METRICS.observe("scan_duration_ms", (time.perf_counter() - started) * 1000, engine=ocr_engine)
+    METRICS.observe("scan_confidence", overall_confidence, engine=ocr_engine)
+    return scan_result
+
+
+@app.get("/api/scan/{scan_id}", response_model=ScanResponse)
+async def get_scan(
+    scan_id: str,
+    current_user: User | None = Depends(get_optional_user),
+    db: Session = Depends(get_db),
+) -> ScanResponse:
+    prescription = db.query(Prescription).filter(Prescription.id == scan_id).first()
+    if prescription:
+        if not current_user or prescription.user_id != current_user.id:
+            raise HTTPException(status_code=404, detail="Scan not found.")
+        return ScanResponse(**_scan_from_db(prescription))
+
+    scan_result = SCANS.get(scan_id)
+    if not scan_result:
+        raise HTTPException(status_code=404, detail="Scan not found.")
+    return ScanResponse(**scan_result)
+
+
+@app.get("/api/history", response_model=list[HistoryItem])
+async def history(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> list[HistoryItem]:
+    prescriptions = (
+        db.query(Prescription)
+        .filter(Prescription.user_id == current_user.id)
+        .order_by(Prescription.created_at.desc())
+        .all()
+    )
+    return [
+        HistoryItem(
+            scan_id=prescription.id,
+            filename=prescription.filename,
+            created_at=prescription.created_at,
+            overall_confidence=prescription.overall_confidence,
+            medicine_count=len(prescription.detected_medicines),
+            verified=prescription.verified,
+        )
+        for prescription in prescriptions
+    ]
+
+
+@app.get("/api/result/{result_id}", response_model=ResultDetail)
+async def get_result(
+    result_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> ResultDetail:
+    prescription = (
+        db.query(Prescription)
+        .filter(Prescription.id == result_id, Prescription.user_id == current_user.id)
+        .first()
+    )
+    if not prescription:
+        raise HTTPException(status_code=404, detail="Result not found.")
+
+    return ResultDetail(
+        scan_id=prescription.id,
+        filename=prescription.filename,
+        raw_text=prescription.raw_text,
+        ocr_engine=prescription.ocr_engine,
+        overall_confidence=prescription.overall_confidence,
+        warnings=prescription.warnings or [],
+        medicines=[
+            {
+                "id": str(medicine.id),
+                "name": medicine.matched_name,
+                "strength": medicine.strength,
+                "frequency": medicine.frequency,
+                "confidence": medicine.confidence,
+                "confirmed": medicine.confirmed,
+            }
+            for medicine in prescription.detected_medicines
+        ],
+        created_at=prescription.created_at,
+        verified=prescription.verified,
+    )
+
+
+@app.delete("/api/result/{result_id}")
+async def delete_result(
+    result_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict[str, str]:
+    prescription = (
+        db.query(Prescription)
+        .filter(Prescription.id == result_id, Prescription.user_id == current_user.id)
+        .first()
+    )
+    if not prescription:
+        raise HTTPException(status_code=404, detail="Result not found.")
+
+    image_path = prescription.image_path
+    db.delete(prescription)
+    db.commit()
+    _delete_image(image_path)
+    return {"status": "deleted"}
+
+
+@app.post("/api/verify", response_model=VerificationResponse)
+async def verify(
+    payload: VerificationRequest,
+    current_user: User | None = Depends(get_optional_user),
+    db: Session = Depends(get_db),
+) -> VerificationResponse:
+    prescription = None
+    scan_result = None
+
+    if current_user:
+        prescription = (
+            db.query(Prescription)
+            .filter(Prescription.id == payload.scan_id, Prescription.user_id == current_user.id)
+            .first()
+        )
+        if prescription:
+            scan_result = _scan_from_db(prescription)
+
+    if scan_result is None:
+        scan_result = SCANS.get(payload.scan_id)
+
+    if not scan_result:
+        raise HTTPException(status_code=404, detail="Scan not found.")
+
+    submitted = {item.id: item for item in payload.medicines}
+    final_medicines = []
+
+    for medicine in scan_result["medicines"]:
+        update = submitted.get(medicine["id"])
+        if update:
+            final_medicines.append(
+                {
+                    **medicine,
+                    "name": update.name,
+                    "matched_name": update.name,
+                    "strength": update.strength if update.strength is not None else medicine["strength"],
+                    "frequency": update.frequency,
+                    "confirmed": update.confirmed,
+                    "confidence": 1.0 if update.confirmed else medicine["confidence"],
+                }
+            )
+        else:
+            final_medicines.append({**medicine, "confirmed": False})
+
+    if prescription:
+        for medicine in prescription.detected_medicines:
+            update = submitted.get(str(medicine.id))
+            if update:
+                medicine.matched_name = update.name
+                medicine.strength = update.strength if update.strength is not None else medicine.strength
+                medicine.frequency = update.frequency
+                medicine.confirmed = update.confirmed
+                medicine.confidence = 1.0 if update.confirmed else medicine.confidence
+        if payload.raw_text is not None:
+            prescription.raw_text = payload.raw_text
+        prescription.verified = all(item["confirmed"] for item in final_medicines)
+        db.commit()
+
+    saved_at = datetime.now(timezone.utc)
+    final_result = {
+        "scan_id": payload.scan_id,
+        "filename": scan_result["filename"],
+        "raw_text": payload.raw_text if payload.raw_text is not None else scan_result["raw_text"],
+        "medicines": final_medicines,
+        "overall_confidence": (
+            1.0 if all(item["confirmed"] for item in final_medicines) else scan_result["overall_confidence"]
+        ),
+        "disclaimer": DISCLAIMER,
+    }
+    VERIFICATIONS[payload.scan_id] = final_result
+    return VerificationResponse(
+        scan_id=payload.scan_id,
+        status="verified",
+        final_result=final_result,
+        saved_at=saved_at,
+    )
+
+========== data\models\handwriting_cnn.json ==========
+{
+  "name": "handwriting-medicine-cnn",
+  "version": "1.0.0",
+  "trained_at": "2026-12-02T15:01:48.381856+00:00",
+  "seed": 42,
+  "method": "torchvision-resnet18-transfer-learning",
+  "architecture": "resnet18",
+  "pretrained": true,
+  "image_size": 224,
+  "labels": [
+    "algin",
+    "bilaxe",
+    "calboral",
+    "calcor-d",
+    "capsule",
+    "ceevit",
+    "ceftriaxone",
+    "clavutil",
+    "clonapex",
+    "dexter",
+    "diet",
+    "don a",
+    "emistat",
+    "esprazo",
+    "fenix-v",
+    "flugal",
+    "histacin",
+    "inj",
+    "injection",
+    "m-lucas",
+    "m-lucas 10",
+    "meropenem",
+    "montene",
+    "napa",
+    "neuro",
+    "neuro-b",
+    "neuroxen",
+    "nexe",
+    "nexe mups",
+    "nexum",
+    "normal",
+    "omep",
+    "omeprazole",
+    "omidon",
+    "rolac",
+    "syrup",
+    "tab",
+    "tablet",
+    "texit",
+    "torax",
+    "voltalin",
+    "xinc b"
+  ],
+  "split_counts": {
+    "train": 1493,
+    "validation": 292,
+    "test": 292
+  },
+  "metrics": {
+    "train": {
+      "accuracy": 0.9906,
+      "precision": 0.9874,
+      "recall": 0.9878,
+      "f1": 0.9868,
+      "loss": 0.0402
+    },
+    "validation": {
+      "accuracy": 0.9418,
+      "precision": 0.9346,
+      "recall": 0.9311,
+      "f1": 0.9249,
+      "loss": 0.2272
+    },
+    "test": {
+      "accuracy": 0.9349,
+      "precision": 0.8938,
+      "recall": 0.9138,
+      "f1": 0.8965,
+      "loss": 0.2277
+    }
+  },
+  "training": {
+    "batch_size": 32,
+    "epochs": 15,
+    "lr": 0.001,
+    "weight_decay": 0.0001,
+    "freeze_backbone_epochs": 3,
+    "device": "cpu",
+    "num_workers": 0,
+    "best_validation_f1": 0.9249
+  },
+  "history": [
+    {
+      "epoch": 1,
+      "train": {
+        "accuracy": 0.0871,
+        "precision": 0.0842,
+        "recall": 0.0724,
+        "f1": 0.0682,
+        "loss": 3.5955
+      },
+      "validation": {
+        "accuracy": 0.1815,
+        "precision": 0.1068,
+        "recall": 0.1633,
+        "f1": 0.1065,
+        "loss": 3.2591
+      }
+    },
+    {
+      "epoch": 2,
+      "train": {
+        "accuracy": 0.2425,
+        "precision": 0.2127,
+        "recall": 0.2197,
+        "f1": 0.1976,
+        "loss": 2.9301
+      },
+      "validation": {
+        "accuracy": 0.2295,
+        "precision": 0.2291,
+        "recall": 0.2152,
+        "f1": 0.1504,
+        "loss": 2.8851
+      }
+    },
+    {
+      "epoch": 3,
+      "train": {
+        "accuracy": 0.3436,
+        "precision": 0.3181,
+        "recall": 0.3342,
+        "f1": 0.3011,
+        "loss": 2.5243
+      },
+      "validation": {
+        "accuracy": 0.2637,
+        "precision": 0.2634,
+        "recall": 0.2434,
+        "f1": 0.1906,
+        "loss": 2.7245
+      }
+    },
+    {
+      "epoch": 4,
+      "train": {
+        "accuracy": 0.4548,
+        "precision": 0.4363,
+        "recall": 0.4365,
+        "f1": 0.4152,
+        "loss": 2.0332
+      },
+      "validation": {
+        "accuracy": 0.3973,
+        "precision": 0.5131,
+        "recall": 0.4967,
+        "f1": 0.405,
+        "loss": 1.9543
+      }
+    },
+    {
+      "epoch": 5,
+      "train": {
+        "accuracy": 0.8419,
+        "precision": 0.8058,
+        "recall": 0.8345,
+        "f1": 0.8158,
+        "loss": 0.6368
+      },
+      "validation": {
+        "accuracy": 0.75,
+        "precision": 0.7709,
+        "recall": 0.7226,
+        "f1": 0.6993,
+        "loss": 0.8731
+      }
+    },
+    {
+      "epoch": 6,
+      "train": {
+        "accuracy": 0.9102,
+        "precision": 0.8896,
+        "recall": 0.9092,
+        "f1": 0.896,
+        "loss": 0.3266
+      },
+      "validation": {
+        "accuracy": 0.8322,
+        "precision": 0.8592,
+        "recall": 0.8219,
+        "f1": 0.8121,
+        "loss": 0.5739
+      }
+    },
+    {
+      "epoch": 7,
+      "train": {
+        "accuracy": 0.929,
+        "precision": 0.917,
+        "recall": 0.9391,
+        "f1": 0.926,
+        "loss": 0.21
+      },
+      "validation": {
+        "accuracy": 0.9041,
+        "precision": 0.9025,
+        "recall": 0.911,
+        "f1": 0.8972,
+        "loss": 0.3437
+      }
+    },
+    {
+      "epoch": 8,
+      "train": {
+        "accuracy": 0.9511,
+        "precision": 0.937,
+        "recall": 0.9495,
+        "f1": 0.9422,
+        "loss": 0.166
+      },
+      "validation": {
+        "accuracy": 0.9178,
+        "precision": 0.9361,
+        "recall": 0.9264,
+        "f1": 0.9208,
+        "loss": 0.3143
+      }
+    },
+    {
+      "epoch": 9,
+      "train": {
+        "accuracy": 0.9558,
+        "precision": 0.9444,
+        "recall": 0.9588,
+        "f1": 0.9504,
+        "loss": 0.158
+      },
+      "validation": {
+        "accuracy": 0.8733,
+        "precision": 0.8797,
+        "recall": 0.8866,
+        "f1": 0.8616,
+        "loss": 0.3817
+      }
+    },
+    {
+      "epoch": 10,
+      "train": {
+        "accuracy": 0.9638,
+        "precision": 0.953,
+        "recall": 0.9718,
+        "f1": 0.9602,
+        "loss": 0.1052
+      },
+      "validation": {
+        "accuracy": 0.9247,
+        "precision": 0.9012,
+        "recall": 0.9098,
+        "f1": 0.8938,
+        "loss": 0.3032
+      }
+    },
+    {
+      "epoch": 11,
+      "train": {
+        "accuracy": 0.9752,
+        "precision": 0.968,
+        "recall": 0.9744,
+        "f1": 0.9708,
+        "loss": 0.0764
+      },
+      "validation": {
+        "accuracy": 0.9075,
+        "precision": 0.8911,
+        "recall": 0.9056,
+        "f1": 0.8846,
+        "loss": 0.3586
+      }
+    },
+    {
+      "epoch": 12,
+      "train": {
+        "accuracy": 0.9745,
+        "precision": 0.9635,
+        "recall": 0.9738,
+        "f1": 0.968,
+        "loss": 0.0767
+      },
+      "validation": {
+        "accuracy": 0.7911,
+        "precision": 0.9003,
+        "recall": 0.821,
+        "f1": 0.8181,
+        "loss": 0.6679
+      }
+    },
+    {
+      "epoch": 13,
+      "train": {
+        "accuracy": 0.9739,
+        "precision": 0.9691,
+        "recall": 0.9834,
+        "f1": 0.9747,
+        "loss": 0.0626
+      },
+      "validation": {
+        "accuracy": 0.9418,
+        "precision": 0.9346,
+        "recall": 0.9311,
+        "f1": 0.9249,
+        "loss": 0.2272
+      }
+    },
+    {
+      "epoch": 14,
+      "train": {
+        "accuracy": 0.9846,
+        "precision": 0.9805,
+        "recall": 0.9856,
+        "f1": 0.9828,
+        "loss": 0.0527
+      },
+      "validation": {
+        "accuracy": 0.887,
+        "precision": 0.9132,
+        "recall": 0.8936,
+        "f1": 0.882,
+        "loss": 0.3947
+      }
+    },
+    {
+      "epoch": 15,
+      "train": {
+        "accuracy": 0.9833,
+        "precision": 0.9781,
+        "recall": 0.9868,
+        "f1": 0.9821,
+        "loss": 0.0417
+      },
+      "validation": {
+        "accuracy": 0.9247,
+        "precision": 0.9303,
+        "recall": 0.917,
+        "f1": 0.9168,
+        "loss": 0.3015
+      }
+    }
+  ],
+  "dataset": {
+    "source": "RxHand handwritten word images",
+    "note": "Labels are transcribed word text, not canonical medicine names. The downstream fuzzy matcher maps predictions to the medicine catalogue.",
+    "seed": 42,
+    "min_count": 20,
+    "class_count": 42,
+    "split_counts": {
+      "train": 1493,
+      "validation": 292,
+      "test": 292
+    },
+    "total_rows": 5578
+  },
+  "note": "RxHand word crops only; not a clinical claim."
+}

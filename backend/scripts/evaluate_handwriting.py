@@ -28,7 +28,7 @@ if str(ROOT) not in sys.path:
 
 from app.config import BACKEND_DIR, settings
 from app.services.ml.handwriting_classifier import (
-    HandwritingMedicineClassifier,
+    HandwritingClassifier,
     load_handwriting_artifact,
     resolve_classifier_settings,
 )
@@ -97,7 +97,7 @@ def evaluate(
     runtime_config = dict(CONFIG)
     if min_score is not None:
         runtime_config["min_score"] = float(min_score)
-    classifier = HandwritingMedicineClassifier(pipeline, metadata, runtime_config)
+    classifier = HandwritingClassifier(pipeline, metadata, runtime_config)
 
     expected: Counter = Counter()
     predicted: Counter = Counter()

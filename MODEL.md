@@ -199,10 +199,13 @@ the checkpoint by validation macro-F1 and evaluates test once.
 - `scripts/evaluate_handwriting.py` detects `.joblib` vs `.pt`
 - `/api/model-info` reports classifier type, architecture, artifact and metrics
 
-Only a one-epoch CPU smoke run has been executed on the RxHand split, which
-confirms the training path works but produces no useful accuracy (validation
-macro-F1 0.1065). Do not compare the CNN with HOG until both are trained and
-evaluated on the same split; no CNN performance gain is claimed.
+A local 15-epoch CPU run on the RxHand 42-label split completed, wrote both
+gitignored files, reloaded successfully, and produced 0.9315 held-out accuracy,
+0.9416 precision, 0.9384 recall and 0.9400 F1 at the default `--min-score 0.30`
+(1 abstention across 292 word crops). This is one local run, not a clinical or
+comparative claim, and the artifact is not committed. Keep the HOG classifier as
+the default until the CNN is retrained and evaluated on the same held-out split
+in your environment.
 
 ### Vision-LLM OCR
 

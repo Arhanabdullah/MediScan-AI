@@ -264,9 +264,12 @@ py scripts/evaluate_handwriting.py `
 Enable with `classifier.type: torchvision_cnn` in
 `backend/config/handwriting.yaml`. Missing torch or an invalid checkpoint falls
 back to the existing HOG `.joblib` artefact when `fallback_to_hog: true`.
-**Only a one-epoch CPU smoke run has been executed** on the RxHand split
-(validation macro-F1 0.1065); this proves the training path works but is not a
-useful model or a measured improvement over HOG.
+A local 15-epoch CPU run completed on the RxHand split and the checkpoint
+reloaded successfully. At the default `--min-score 0.30` the held-out test split
+(292 word crops) scored 0.9315 accuracy with 0.9416 precision, 0.9384 recall and
+0.9400 F1, with one abstention. The checkpoint and metrics card are gitignored
+and not committed; this is one local word-recognition run, not a clinical or
+comparative claim, so the HOG classifier remains the default.
 
 ### Vision LLM
 

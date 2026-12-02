@@ -1,0 +1,24 @@
+﻿
+
+========== app\services\ml\handwriting_cnn.py ==========
+
+
+========== app\services\ml\handwriting_classifier.py ==========
+
+
+========== app\services\ml\medicine_corrector.py ==========
+
+
+========== app\services\medicines\matcher.py ==========
+
+
+========== app\services\ocr\handwriting.py ==========
+
+
+========== app\services\handwriting\segmentation.py ==========
+
+
+========== app\main.py ==========
+
+
+========== data\models\handwriting_cnn.json ==========
