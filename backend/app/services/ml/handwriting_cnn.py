@@ -111,12 +111,51 @@ def freeze_backbone(model: Any, arch: str, trainable: bool = False) -> None:
             parameter.requires_grad = True
 
 
+def replace_classifier_head(
+    model: Any,
+    num_classes: int,
+    torch_module: Any | None = None,
+) -> Any:
+    """Replace the final layer with a fresh ``num_classes`` linear head."""
+    if num_classes < 1:
+        raise ValueError("num_classes must be >= 1")
+    torch = torch_module or _import_torch()[0]
+    head = get_classifier_head(model)
+    if head is None or not hasattr(head, "in_features"):
+        raise RuntimeError(
+            f"Cannot replace the classifier head for {type(model).__name__}"
+        )
+
+    new_head = torch.nn.Linear(int(head.in_features), int(num_classes))
+    if isinstance(getattr(model, "fc", None), torch.nn.Module):
+        model.fc = new_head
+        return model
+
+    classifier = getattr(model, "classifier", None)
+    if isinstance(classifier, torch.nn.Sequential):
+        classifier[-1] = new_head
+        return model
+    if classifier is not None:
+        model.classifier = new_head
+        return model
+    raise RuntimeError(
+        f"Cannot replace the classifier head for {type(model).__name__}"
+    )
+
+
 def create_model(
     arch: str,
     num_classes: int,
     pretrained: bool = False,
 ) -> Any:
-    """Build a torchvision transfer-learning model with a fresh classifier head."""
+    """Build a torchvision transfer-learning model with a fresh classifier head.
+
+    Pretrained torchvision builders enforce ``num_classes == len(weights.meta
+    ['categories'])`` (usually 1000) when ``weights`` is supplied. Transfer
+    learning therefore loads the backbone *without* a ``num_classes`` override
+    and replaces the final head afterwards. This keeps the ImageNet features and
+    gives a randomly initialised head for the target classes.
+    """
     if arch not in SUPPORTED_ARCHITECTURES:
         raise ValueError(
             f"Unsupported architecture '{arch}'. Choose one of: {', '.join(SUPPORTED_ARCHITECTURES)}"
@@ -128,27 +167,23 @@ def create_model(
 
     weights = None
     if pretrained:
+        get_weights = getattr(models, "get_model_weights", None)
+        if get_weights is None:
+            # Very old torchvision releases only support the deprecated flag.
+            model = builder(pretrained=True)
+            return replace_classifier_head(model, num_classes, torch)
         try:
-            weights = models.get_model_weights(arch).DEFAULT
+            weights = get_weights(arch).DEFAULT
         except Exception as error:  # network-independent metadata lookup can fail
             raise RuntimeError(
                 f"Pretrained weights for '{arch}' are unavailable; pass --no-pretrained."
             ) from error
 
     try:
-        model = builder(weights=weights, num_classes=num_classes)
+        model = builder(weights=weights)
     except TypeError:  # older torchvision signatures
-        model = builder(pretrained=pretrained)
-        head = get_classifier_head(model)
-        if head is None:
-            raise RuntimeError(f"Cannot replace the classifier head for '{arch}'")
-        in_features = int(getattr(head, "in_features"))
-        model_head = torch.nn.Linear(in_features, num_classes)
-        if hasattr(model, "fc"):
-            model.fc = model_head
-        else:
-            model.classifier[-1] = model_head
-    return model
+        model = builder(pretrained=weights is not None)
+    return replace_classifier_head(model, num_classes, torch)
 
 
 def image_to_tensor(

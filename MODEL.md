@@ -199,9 +199,10 @@ the checkpoint by validation macro-F1 and evaluates test once.
 - `scripts/evaluate_handwriting.py` detects `.joblib` vs `.pt`
 - `/api/model-info` reports classifier type, architecture, artifact and metrics
 
-No CNN metrics are reported here because torch is not installed in the current
-environment and no CNN has been trained. Do not compare it with HOG until both
-are evaluated on the same split.
+Only a one-epoch CPU smoke run has been executed on the RxHand split, which
+confirms the training path works but produces no useful accuracy (validation
+macro-F1 0.1065). Do not compare the CNN with HOG until both are trained and
+evaluated on the same split; no CNN performance gain is claimed.
 
 ### Vision-LLM OCR
 

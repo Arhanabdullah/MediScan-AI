@@ -87,6 +87,58 @@ def test_cnn_request_falls_back_to_hog_settings(
     assert effective["metadata"] == str(tmp_path / "hog.json")
 
 
+def test_create_model_loads_pretrained_backbone_then_swaps_head(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Pretrained builders reject num_classes != 1000, so the head is swapped later."""
+    torch = pytest.importorskip("torch")
+    from app.services.ml import handwriting_cnn
+
+    captured: dict[str, object] = {}
+
+    class DummyModel(torch.nn.Module):
+        def __init__(self) -> None:
+            super().__init__()
+            self.fc = torch.nn.Linear(8, 1000)
+
+    class FakeModels:
+        @staticmethod
+        def get_model_weights(arch: str) -> object:
+            return type("Weights", (), {"DEFAULT": f"{arch}-weights"})
+
+        @staticmethod
+        def resnet18(**kwargs: object) -> DummyModel:
+            captured.update(kwargs)
+            return DummyModel()
+
+    monkeypatch.setattr(handwriting_cnn, "_import_torch", lambda: (torch, FakeModels))
+    model = handwriting_cnn.create_model("resnet18", 42, pretrained=True)
+
+    assert captured["weights"] == "resnet18-weights"
+    assert "num_classes" not in captured
+    assert model.fc.out_features == 42
+
+
+@pytest.mark.parametrize(
+    "arch",
+    [
+        "resnet18",
+        "resnet34",
+        "resnet50",
+        "mobilenet_v3_small",
+        "mobilenet_v3_large",
+        "efficientnet_b0",
+    ],
+)
+def test_create_model_supports_each_architecture(arch: str) -> None:
+    pytest.importorskip("torch")
+    pytest.importorskip("torchvision")
+    from app.services.ml.handwriting_cnn import create_model, get_classifier_head
+
+    model = create_model(arch, 42, pretrained=False)
+    assert get_classifier_head(model).out_features == 42
+
+
 def test_vision_llm_engine_is_registered_and_fails_safe_when_disabled() -> None:
     assert "vision_llm" in OCRRegistry.names()
     result = extract_text(np.zeros((40, 40), dtype=np.uint8), "vision_llm")

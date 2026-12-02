@@ -264,8 +264,9 @@ py scripts/evaluate_handwriting.py `
 Enable with `classifier.type: torchvision_cnn` in
 `backend/config/handwriting.yaml`. Missing torch or an invalid checkpoint falls
 back to the existing HOG `.joblib` artefact when `fallback_to_hog: true`.
-**No CNN metrics are recorded here yet**: torch is not installed in the current
-environment and the model has not been trained.
+**Only a one-epoch CPU smoke run has been executed** on the RxHand split
+(validation macro-F1 0.1065); this proves the training path works but is not a
+useful model or a measured improvement over HOG.
 
 ### Vision LLM
 
@@ -294,7 +295,8 @@ evaluation protocol and enablement gate.
   registration/fallback, preprocessing and artifact training.
 - `tests/test_vision_models.py` covers CNN config dispatch, missing-torch
   fallback and vision-LLM availability/secret-free status.
-- `py -m pytest -q` currently passes **70 tests**.
+- `py -m pytest -q` currently passes **76 tests** with 1 optional-torch skip
+  (torch is installed locally, so the missing-torch test skips instead of runs).
 - `.github/workflows/ci.yml` includes a handwriting job that generates a small
   synthetic set, trains, evaluates and uploads metrics cards on every push/PR.
 - Nightly scheduled CI can be enabled by adding a `schedule` trigger.

@@ -107,6 +107,11 @@ Default output:
 Notes:
 
 - ImageNet weights are loaded by default (`--no-pretrained` disables this).
+- Pretrained torchvision builders require `num_classes == 1000` when weights are
+  supplied. `create_model()` therefore builds the pretrained backbone without a
+  `num_classes` override and swaps in a fresh linear head for the target classes.
+  This keeps ImageNet features and supports every architecture in
+  `SUPPORTED_ARCHITECTURES`.
 - The classifier head is trained first while the backbone is frozen, then the
   whole network is fine-tuned.
 - Class weights compensate for imbalanced labels.
