@@ -31,6 +31,8 @@ SUPPORTED_ARCHITECTURES = (
 DEFAULT_IMAGE_SIZE = 224
 DEFAULT_MEAN = (0.485, 0.456, 0.406)
 DEFAULT_STD = (0.229, 0.224, 0.225)
+DEFAULT_PAD_VALUE = 255
+DEFAULT_PREPROCESS = "letterbox"
 
 _torch_lock = threading.Lock()
 _torch_modules: tuple[Any, Any] | None = None
@@ -186,35 +188,104 @@ def create_model(
     return replace_classifier_head(model, num_classes, torch)
 
 
+def letterbox_image(
+    image: np.ndarray,
+    image_size: int | tuple[int, int] = DEFAULT_IMAGE_SIZE,
+    pad_value: int = DEFAULT_PAD_VALUE,
+    input_bgr: bool = True,
+) -> np.ndarray:
+    """Resize an OpenCV image to fit a square canvas without changing aspect ratio.
+
+    The long side is scaled to the target size and the remaining area is filled
+    with ``pad_value`` (white by default). Training and inference both call this
+    exact function so a word is never stretched or squashed. Set
+    ``input_bgr=False`` when the caller already holds RGB data.
+    """
+    if image is None or getattr(image, "size", 0) == 0:
+        raise ValueError("Cannot prepare an empty handwriting image")
+    if image.ndim == 2:
+        rgb = cv2.cvtColor(image, cv2.COLOR_GRAY2RGB)
+    elif image.ndim == 3 and image.shape[2] == 4:
+        rgb = cv2.cvtColor(image, cv2.COLOR_BGRA2RGB)
+    elif image.ndim == 3 and image.shape[2] == 3:
+        rgb = (
+            cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
+            if input_bgr
+            else np.asarray(image, dtype=np.uint8)
+        )
+    else:
+        raise ValueError(f"Unsupported handwriting image shape: {image.shape}")
+
+    if isinstance(image_size, (list, tuple)):
+        target_width, target_height = int(image_size[0]), int(image_size[1])
+    else:
+        target_width = target_height = int(image_size)
+    if target_width < 1 or target_height < 1:
+        raise ValueError("image_size must be >= 1")
+
+    height, width = rgb.shape[:2]
+    scale = min(target_width / float(width), target_height / float(height))
+    resized_width = max(1, min(target_width, int(round(width * scale))))
+    resized_height = max(1, min(target_height, int(round(height * scale))))
+    interpolation = cv2.INTER_AREA if scale < 1.0 else cv2.INTER_CUBIC
+    resized = cv2.resize(
+        rgb,
+        (resized_width, resized_height),
+        interpolation=interpolation,
+    )
+
+    canvas = np.full(
+        (target_height, target_width, 3),
+        int(pad_value),
+        dtype=np.uint8,
+    )
+    left = (target_width - resized_width) // 2
+    top = (target_height - resized_height) // 2
+    canvas[top : top + resized_height, left : left + resized_width] = resized
+    return canvas
+
+
 def image_to_tensor(
     image: np.ndarray,
     image_size: int | tuple[int, int] = DEFAULT_IMAGE_SIZE,
     mean: tuple[float, ...] = DEFAULT_MEAN,
     std: tuple[float, ...] = DEFAULT_STD,
     torch: Any | None = None,
+    preprocess: str = DEFAULT_PREPROCESS,
+    pad_value: int = DEFAULT_PAD_VALUE,
 ) -> Any:
-    """Convert a grayscale/BGR OpenCV crop to a normalised RGB batch tensor."""
+    """Convert a grayscale/BGR OpenCV crop to a normalised RGB batch tensor.
+
+    ``letterbox`` (the default, matching training) preserves the aspect ratio.
+    ``resize`` remains available only for reading old checkpoints that recorded
+    the previous stretched preprocessing.
+    """
     if torch is None:
         torch, _ = _import_torch()
     if image is None or getattr(image, "size", 0) == 0:
         raise ValueError("Cannot prepare an empty handwriting image")
 
-    if isinstance(image_size, (list, tuple)):
-        width, height = int(image_size[0]), int(image_size[1])
+    method = str(preprocess or DEFAULT_PREPROCESS).lower()
+    if method == "resize":
+        if image.ndim == 2:
+            rgb = cv2.cvtColor(image, cv2.COLOR_GRAY2RGB)
+        elif image.ndim == 3 and image.shape[2] == 4:
+            rgb = cv2.cvtColor(image, cv2.COLOR_BGRA2RGB)
+        elif image.ndim == 3:
+            rgb = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
+        else:
+            raise ValueError(f"Unsupported handwriting image shape: {image.shape}")
+        if isinstance(image_size, (list, tuple)):
+            width, height = int(image_size[0]), int(image_size[1])
+        else:
+            width = height = int(image_size)
+        rgb = cv2.resize(rgb, (width, height), interpolation=cv2.INTER_AREA)
+    elif method == "letterbox":
+        rgb = letterbox_image(image, image_size, pad_value)
     else:
-        width = height = int(image_size)
+        raise ValueError(f"Unsupported handwriting preprocessing: {preprocess}")
 
-    if image.ndim == 2:
-        rgb = cv2.cvtColor(image, cv2.COLOR_GRAY2RGB)
-    elif image.ndim == 3 and image.shape[2] == 4:
-        rgb = cv2.cvtColor(image, cv2.COLOR_BGRA2RGB)
-    elif image.ndim == 3:
-        rgb = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
-    else:
-        raise ValueError(f"Unsupported handwriting image shape: {image.shape}")
-
-    resized = cv2.resize(rgb, (width, height), interpolation=cv2.INTER_AREA)
-    values = resized.astype(np.float32) / 255.0
+    values = rgb.astype(np.float32) / 255.0
     values = (values - np.asarray(mean, dtype=np.float32)) / np.asarray(std, dtype=np.float32)
     return torch.from_numpy(values.transpose(2, 0, 1)).unsqueeze(0)
 
@@ -251,6 +322,10 @@ class TorchHandwritingClassifier:
         self.std = tuple(float(value) for value in self.config.get("std", DEFAULT_STD))
         if len(self.mean) != 3 or len(self.std) != 3:
             raise ValueError("mean/std must each contain three values")
+        self.preprocess = str(
+            self.config.get("preprocess", DEFAULT_PREPROCESS)
+        ).lower()
+        self.pad_value = int(self.config.get("pad_value", DEFAULT_PAD_VALUE))
         self.temperature = float(
             self.config.get("temperature", self.metadata.get("temperature", 1.0))
         )
@@ -273,6 +348,8 @@ class TorchHandwritingClassifier:
                 mean=self.mean,
                 std=self.std,
                 torch=self.torch,
+                preprocess=self.preprocess,
+                pad_value=self.pad_value,
             )
             for image in values
         ]
@@ -329,7 +406,12 @@ def _checkpoint_runtime_config(
 ) -> dict[str, Any]:
     """Merge checkpoint preprocessing with explicit runtime overrides."""
     runtime_config = dict(config or {})
-    checkpoint_size = checkpoint.get("image_size", DEFAULT_IMAGE_SIZE)
+    preprocessing = checkpoint.get("preprocessing")
+    if not isinstance(preprocessing, dict):
+        preprocessing = {}
+    checkpoint_size = checkpoint.get(
+        "image_size", preprocessing.get("image_size", DEFAULT_IMAGE_SIZE)
+    )
     configured_size = runtime_config.get("image_size", checkpoint_size)
     try:
         image_size = int(configured_size)
@@ -361,8 +443,31 @@ def _checkpoint_runtime_config(
     if not np.isfinite(temperature) or temperature <= 0:
         raise ValueError("checkpoint temperature must be a positive finite number")
 
-    mean = runtime_config.get("mean", checkpoint.get("mean", DEFAULT_MEAN))
-    std = runtime_config.get("std", checkpoint.get("std", DEFAULT_STD))
+    runtime_preprocess = runtime_config.get("preprocess")
+    preprocess = str(
+        runtime_preprocess
+        or preprocessing.get("method")
+        or checkpoint.get("preprocess")
+        or DEFAULT_PREPROCESS
+    ).lower()
+    if preprocess not in {"letterbox", "resize"}:
+        raise ValueError(f"unsupported checkpoint preprocessing: {preprocess}")
+
+    pad_value = int(
+        runtime_config.get(
+            "pad_value",
+            preprocessing.get("pad_value", checkpoint.get("pad_value", DEFAULT_PAD_VALUE)),
+        )
+    )
+    if not 0 <= pad_value <= 255:
+        raise ValueError("pad_value must be between 0 and 255")
+
+    mean = runtime_config.get(
+        "mean", preprocessing.get("mean", checkpoint.get("mean", DEFAULT_MEAN))
+    )
+    std = runtime_config.get(
+        "std", preprocessing.get("std", checkpoint.get("std", DEFAULT_STD))
+    )
     try:
         mean = tuple(float(value) for value in mean)
         std = tuple(float(value) for value in std)
@@ -377,6 +482,8 @@ def _checkpoint_runtime_config(
         "mean": mean,
         "std": std,
         "temperature": temperature,
+        "preprocess": preprocess,
+        "pad_value": pad_value,
     }
 
 

@@ -21,6 +21,7 @@ import argparse
 import csv
 import json
 import random
+import sys
 from collections import defaultdict
 from pathlib import Path
 from typing import Any
@@ -31,11 +32,16 @@ def normalized_label(value: str) -> str:
     return " ".join(value.strip().lower().split())
 
 
-def load_rows(csv_path: Path, images_dir: Path) -> list[dict[str, str]]:
+def load_rows(
+    csv_path: Path,
+    images_dir: Path,
+    group_column: str | None = None,
+) -> list[dict[str, str]]:
     with csv_path.open(encoding="utf-8-sig", newline="") as handle:
         reader = csv.DictReader(handle)
         if reader.fieldnames is None or "Images" not in reader.fieldnames or "Text" not in reader.fieldnames:
             raise ValueError("CSV must contain 'Images' and 'Text' columns.")
+        detected_group = detect_group_column(reader.fieldnames, group_column)
 
         rows: list[dict[str, str]] = []
         missing: list[str] = []
@@ -48,18 +54,55 @@ def load_rows(csv_path: Path, images_dir: Path) -> list[dict[str, str]]:
             if not image_path.is_file():
                 missing.append(filename)
                 continue
-            rows.append(
-                {
-                    "image": image_path.resolve().as_posix(),
-                    "label": label,
-                    "source_text": (row.get("Text") or "").strip(),
-                }
-            )
+            record = {
+                "image": image_path.resolve().as_posix(),
+                "label": label,
+                "source_text": (row.get("Text") or "").strip(),
+            }
+            if detected_group:
+                record["group"] = (row.get(detected_group) or "").strip()
+            rows.append(record)
     if missing:
         raise ValueError(f"{len(missing)} labelled images were not found, e.g. {missing[:3]}")
     if not rows:
         raise ValueError(f"No usable rows found in {csv_path}")
     return rows
+
+
+GROUP_COLUMN_CANDIDATES = (
+    "writer_id",
+    "writer",
+    "writer_name",
+    "writer id",
+    "prescription_id",
+    "prescription id",
+    "prescription",
+    "patient_id",
+    "patient id",
+    "patient",
+)
+
+
+def detect_group_column(
+    fieldnames: list[str] | None,
+    preferred: str | None = None,
+) -> str | None:
+    """Find a writer/prescription id column so splits cannot leak a writer."""
+    if not fieldnames:
+        return None
+    normalised = {str(name).strip().lower(): name for name in fieldnames}
+    if preferred:
+        match = normalised.get(str(preferred).strip().lower())
+        if match is None:
+            raise ValueError(
+                f"Group column '{preferred}' not found. Available columns: "
+                f"{', '.join(str(name) for name in fieldnames)}"
+            )
+        return match
+    for candidate in GROUP_COLUMN_CANDIDATES:
+        if candidate in normalised:
+            return normalised[candidate]
+    return None
 
 
 BACKGROUND_LABEL = "__background__"
@@ -85,6 +128,97 @@ def load_background_rows(directory: Path) -> list[dict[str, str]]:
     return rows
 
 
+def _group_key(row: dict[str, str]) -> str:
+    value = str(row.get("group") or "").strip()
+    return value or f"image::{row['image']}"
+
+
+def _split_rows_by_group(
+    rows: list[dict[str, str]],
+    validation_fraction: float,
+    test_fraction: float,
+    seed: int,
+) -> list[dict[str, str]]:
+    """Assign whole writer/prescription groups to a single split."""
+    grouped: dict[str, list[dict[str, str]]] = defaultdict(list)
+    for row in rows:
+        grouped[_group_key(row)].append(row)
+
+    group_ids = sorted(grouped)
+    rng = random.Random(seed)
+    rng.shuffle(group_ids)
+    total = len(rows)
+    target_test = max(1, int(round(total * test_fraction)))
+    target_validation = max(1, int(round(total * validation_fraction)))
+    if target_test + target_validation >= total:
+        target_test = 1
+        target_validation = 1
+
+    assignments: dict[str, str] = {}
+    test_count = validation_count = 0
+    start = 0
+    if len(group_ids) >= 3:
+        assignments[group_ids[0]] = "test"
+        test_count = len(grouped[group_ids[0]])
+        assignments[group_ids[1]] = "validation"
+        validation_count = len(grouped[group_ids[1]])
+        start = 2
+
+    for group_id in group_ids[start:]:
+        size = len(grouped[group_id])
+        remaining = total - test_count - validation_count - size
+        if test_count < target_test and remaining >= target_validation + 1:
+            assignments[group_id] = "test"
+            test_count += size
+        elif validation_count < target_validation and remaining >= 1:
+            assignments[group_id] = "validation"
+            validation_count += size
+        else:
+            assignments[group_id] = "train"
+
+    labels = sorted({row["label"] for row in rows})
+    for label in labels:
+        if any(
+            assignments[group_id] == "train" and any(
+                row["label"] == label for row in grouped[group_id]
+            )
+            for group_id in group_ids
+        ):
+            continue
+        candidates = [
+            group_id
+            for group_id in group_ids
+            if assignments[group_id] != "train"
+            and any(row["label"] == label for row in grouped[group_id])
+        ]
+        if not candidates:
+            raise ValueError(
+                f"Unable to keep label '{label}' in train when splitting by "
+                "writer/prescription. Add more rows for that label."
+            )
+        assignments[min(candidates, key=lambda item: len(grouped[item]))] = "train"
+
+    for split in ("test", "validation"):
+        if split in assignments.values():
+            continue
+        movable = [
+            group_id
+            for group_id in group_ids
+            if assignments[group_id] == "train"
+        ]
+        if not movable:
+            raise ValueError(
+                "Not enough distinct writer/prescription groups to build "
+                "train, validation and test splits."
+            )
+        assignments[movable[-1]] = split
+
+    return [
+        {**row, "split": assignments[_group_key(row)]}
+        for row in rows
+    ]
+
+
 def build_manifest(
     rows: list[dict[str, str]],
     min_count: int,
@@ -97,40 +231,68 @@ def build_manifest(
         by_label[row["label"]].append(row)
 
     rng = random.Random(seed)
-    samples: list[dict[str, str]] = []
     kept_labels: list[str] = []
+    eligible_rows: list[dict[str, str]] = []
 
     for label in sorted(by_label):
         items = list(by_label[label])
         if len(items) < min_count:
             continue
-        rng.shuffle(items)
-        n_test = max(1, int(len(items) * test_fraction))
-        n_validation = max(1, int(len(items) * validation_fraction))
-        if n_test + n_validation >= len(items):
-            continue
-
-        for index, item in enumerate(items):
-            if index < n_test:
-                split = "test"
-            elif index < n_test + n_validation:
-                split = "validation"
-            else:
-                split = "train"
-            samples.append(
-                {
-                    "image": item["image"],
-                    "label": label,
-                    "source_text": item["source_text"],
-                    "split": split,
-                }
-            )
         kept_labels.append(label)
+        eligible_rows.extend(items)
 
-    if not samples:
+    if not eligible_rows:
         raise ValueError("No class reached --min-count; lower it or add more labelled images.")
 
-    splits = {name: sum(1 for item in samples if item["split"] == name) for name in ("train", "validation", "test")}
+    grouped_split = any(str(row.get("group") or "").strip() for row in eligible_rows)
+    if grouped_split:
+        samples = _split_rows_by_group(
+            eligible_rows,
+            validation_fraction,
+            test_fraction,
+            seed,
+        )
+        split_strategy = "writer_or_prescription_group"
+    else:
+        samples = []
+        for label in kept_labels:
+            items = list(by_label[label])
+            rng.shuffle(items)
+            n_test = max(1, int(len(items) * test_fraction))
+            n_validation = max(1, int(len(items) * validation_fraction))
+            if n_test + n_validation >= len(items):
+                continue
+            for index, item in enumerate(items):
+                if index < n_test:
+                    split = "test"
+                elif index < n_test + n_validation:
+                    split = "validation"
+                else:
+                    split = "train"
+                samples.append(
+                    {
+                        "image": item["image"],
+                        "label": label,
+                        "source_text": item["source_text"],
+                        "split": split,
+                    }
+                )
+        split_strategy = "image"
+
+    if not samples:
+        raise ValueError("No class could be split into train/validation/test.")
+
+    splits = {
+        name: sum(1 for item in samples if item["split"] == name)
+        for name in ("train", "validation", "test")
+    }
+    missing_splits = [name for name, count in splits.items() if count == 0]
+    if missing_splits:
+        raise ValueError(
+            "Manifest would have no samples for split(s): "
+            f"{', '.join(missing_splits)}. Add more labelled rows or writers."
+        )
+
     return {
         "metadata": {
             "source": "RxHand handwritten word images",
@@ -142,6 +304,7 @@ def build_manifest(
             "min_count": min_count,
             "class_count": len(kept_labels),
             "split_counts": splits,
+            "split_strategy": split_strategy,
             "total_rows": len(rows),
         },
         "samples": samples,
@@ -158,6 +321,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--test-fraction", type=float, default=0.15)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument(
+        "--group-column",
+        default=None,
+        help=(
+            "CSV column with writer/prescription ids. Auto-detected when omitted; "
+            "when unavailable the split is by image only."
+        ),
+    )
+    parser.add_argument(
         "--include-background",
         type=Path,
         default=None,
@@ -166,7 +337,13 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
 
-    rows = load_rows(args.csv, args.images)
+    rows = load_rows(args.csv, args.images, args.group_column)
+    if not any(str(row.get("group") or "").strip() for row in rows):
+        print(
+            "WARNING: no writer/prescription id column found; splitting by image "
+            "only, so the same writer can appear in train and test.",
+            file=sys.stderr,
+        )
     if args.include_background is not None:
         rows.extend(load_background_rows(args.include_background))
     payload = build_manifest(
