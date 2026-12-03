@@ -1,9 +1,9 @@
 """Optional vision-LLM OCR engine for full handwritten prescriptions.
 
-The engine implements the normal ``BaseOCREngine`` contract, so its output feeds
-the existing regex/extraction, fuzzy matching, confidence and verification
-stages unchanged. It is disabled by default because hosted providers receive
-the prescription image, which may contain PHI.
+The engine implements the normal ``BaseOCREngine`` contract, so its structured
+output feeds the existing regex/extraction, fuzzy matching, confidence and
+verification stages unchanged. It is disabled by default because hosted
+providers receive the prescription image, which may contain PHI.
 
 Supported providers:
 
@@ -19,30 +19,178 @@ from __future__ import annotations
 
 import base64
 import importlib.util
+import json
 import os
+import re
 from typing import Any
 
 import cv2
 import numpy as np
 
 from app.config import settings
+from app.services.logging import get_logger
+from app.services.preprocess import ORIGINAL_MAX_DIMENSION
 
 from .base import BaseOCREngine
 
-DEFAULT_PROMPT = """Transcribe this handwritten prescription image exactly.
-Return plain text only, preserving line order. Include medicine names, strengths,
-forms, frequencies and durations when visible. Do not diagnose, prescribe or add
-medical advice. Write [unclear] for any token you cannot read; never guess."""
+DEFAULT_PROMPT = """Read this handwritten prescription image and identify only the
+medicines that are actually written on it. Return JSON only, with no markdown
+fences and no commentary, in exactly this shape:
+{"medicines":[{"text":"<medicine name exactly as written>","strength":"<strength or null>","form":"<form or null>","frequency":"<frequency or null>","legible":true}]}
+
+Rules:
+- One object per medicine line.
+- Keep "text" verbatim as written. Do not guess or substitute a similar brand.
+- Use null for any field that is not visible.
+- Set "legible" to false when the medicine name cannot be read reliably.
+- Do not output placeholder tokens such as [unclear]; omit unreadable fields or
+  medicines instead.
+- Do not diagnose, prescribe or add medical advice."""
+
+MAX_PROVIDER_IMAGE_DIMENSION = ORIGINAL_MAX_DIMENSION
+_FENCED_JSON = re.compile(r"```(?:json)?\s*(.*?)```", re.IGNORECASE | re.DOTALL)
+_UNCLEAR_TOKEN = re.compile(
+    r"(?:[\[\(\<]\s*(?:(?:unclear|illegible|unreadable|unknown|not\s+clear|not\s+legible)\b[^\]\)\>]*|\?+|\.{2,})[\]\)\>]"
+    r"|\b(?:unclear|illegible|unreadable)\b)",
+    re.IGNORECASE,
+)
+_LOGGER = get_logger("ocr.vision_llm")
+
+
+def _clean_value(value: Any) -> str:
+    """Return a compact string with uncertainty placeholders removed."""
+    if value is None:
+        return ""
+    text = value if isinstance(value, str) else str(value)
+    text = _UNCLEAR_TOKEN.sub(" ", text)
+    text = re.sub(r"\s+", " ", text).strip(" \t\r\n,;:-")
+    return text
+
+
+def _is_legible(value: Any) -> bool:
+    if isinstance(value, bool):
+        return value
+    if value is None:
+        return True
+    if isinstance(value, (int, float)):
+        return bool(value)
+    return str(value).strip().lower() not in {
+        "false",
+        "0",
+        "no",
+        "n",
+        "unclear",
+        "illegible",
+        "unreadable",
+    }
+
+
+def _decode_json_payload(raw: str) -> Any:
+    """Decode JSON even when a model wraps it in prose or a code fence."""
+    if not isinstance(raw, str) or not raw.strip():
+        raise ValueError("Vision LLM response was empty")
+    text = raw.strip().lstrip("\ufeff")
+    candidates: list[str] = []
+    fenced = _FENCED_JSON.search(text)
+    if fenced:
+        candidates.append(fenced.group(1))
+    candidates.append(text)
+
+    decoder = json.JSONDecoder()
+    for candidate in candidates:
+        stripped = candidate.strip()
+        if not stripped:
+            continue
+        try:
+            return json.loads(stripped)
+        except json.JSONDecodeError:
+            pass
+        for index, character in enumerate(stripped):
+            if character not in "[{":
+                continue
+            try:
+                payload, _ = decoder.raw_decode(stripped[index:])
+            except json.JSONDecodeError:
+                continue
+            return payload
+    raise ValueError("Vision LLM response was not valid JSON")
+
+
+def _entries_from_payload(payload: Any) -> list[Any]:
+    if isinstance(payload, dict):
+        entries = payload.get("medicines")
+        if entries is None and "text" in payload:
+            return [payload]
+        if isinstance(entries, list):
+            return entries
+        if isinstance(entries, dict):
+            return [entries]
+        raise ValueError("Vision LLM JSON is missing a 'medicines' list")
+    if isinstance(payload, list):
+        return payload
+    raise ValueError("Vision LLM JSON must be an object or a list")
+
+
+def parse_vision_response(raw: str) -> str:
+    """Convert a structured vision-LLM response into plain prescription lines.
+
+    Illegible entries and uncertainty placeholders are dropped before this
+    text can reach the regex extractor and medicine matcher. The returned text
+    includes the structured strength, form and frequency fields when present so
+    the existing entity extractor can use them.
+    """
+    entries = _entries_from_payload(_decode_json_payload(raw))
+    lines: list[str] = []
+    dropped_illegible = 0
+    dropped_empty = 0
+
+    for entry in entries:
+        if not isinstance(entry, dict):
+            dropped_empty += 1
+            continue
+        if not _is_legible(entry.get("legible", True)):
+            dropped_illegible += 1
+            continue
+
+        text = _clean_value(entry.get("text"))
+        if not text:
+            dropped_empty += 1
+            continue
+
+        parts = [text]
+        for field in ("strength", "form", "frequency"):
+            value = _clean_value(entry.get(field))
+            if value and value.casefold() not in text.casefold():
+                parts.append(value)
+        line = _clean_value(" ".join(parts))
+        if line:
+            lines.append(line)
+        else:
+            dropped_empty += 1
+
+    _LOGGER.info(
+        "vision_llm_structured_output",
+        extra={
+            "output_summary": (
+                f"entries={len(entries)} kept={len(lines)} "
+                f"dropped_illegible={dropped_illegible} "
+                f"dropped_empty={dropped_empty}"
+            )
+        },
+    )
+    return "\n".join(lines)
 
 
 class VisionLLMEngine(BaseOCREngine):
     name = "vision_llm"
     display_name = "Vision LLM"
-    preferred_preprocess = "enhanced"
+    preferred_preprocess = "original"
 
     def __init__(self, **options: Any) -> None:
         super().__init__(**options)
-        self.preferred_preprocess = str(options.get("preferred_preprocess", "enhanced"))
+        self.preferred_preprocess = str(
+            options.get("preferred_preprocess", "original")
+        )
 
     @property
     def provider(self) -> str:
@@ -83,10 +231,36 @@ class VisionLLMEngine(BaseOCREngine):
             return True
         return False
 
-    def _encode_image(self, image: np.ndarray) -> str:
+    def _prepare_image(self, image: np.ndarray) -> np.ndarray:
+        """Keep the original colour pixels, resizing only above the provider cap."""
         if image is None or getattr(image, "size", 0) == 0:
             raise ValueError("Cannot send an empty prescription image")
-        success, buffer = cv2.imencode(".png", image)
+        if image.ndim == 2:
+            prepared = cv2.cvtColor(image, cv2.COLOR_GRAY2BGR)
+        elif image.ndim == 3 and image.shape[2] == 4:
+            prepared = cv2.cvtColor(image, cv2.COLOR_BGRA2BGR)
+        elif image.ndim == 3 and image.shape[2] == 3:
+            prepared = np.ascontiguousarray(image)
+        else:
+            raise ValueError(f"Unsupported prescription image shape: {image.shape}")
+
+        max_dimension = int(
+            self.options.get("max_image_dimension", MAX_PROVIDER_IMAGE_DIMENSION)
+        )
+        height, width = prepared.shape[:2]
+        longest = max(height, width)
+        if longest <= max_dimension:
+            return prepared
+        scale = max_dimension / float(longest)
+        return cv2.resize(
+            prepared,
+            (max(1, int(round(width * scale))), max(1, int(round(height * scale)))),
+            interpolation=cv2.INTER_AREA,
+        )
+
+    def _encode_image(self, image: np.ndarray) -> str:
+        prepared = self._prepare_image(image)
+        success, buffer = cv2.imencode(".png", prepared)
         if not success:
             raise ValueError("Unable to encode the prescription image as PNG")
         return base64.b64encode(buffer.tobytes()).decode("ascii")
@@ -95,10 +269,12 @@ class VisionLLMEngine(BaseOCREngine):
         encoded = self._encode_image(image)
         prompt = str(self.options.get("prompt") or DEFAULT_PROMPT).strip()
         if self.provider == "openai_compatible":
-            return self._extract_openai(encoded, prompt)
-        if self.provider == "ollama":
-            return self._extract_ollama(encoded, prompt)
-        raise ValueError(f"Unsupported vision LLM provider: {self.provider}")
+            raw = self._extract_openai(encoded, prompt)
+        elif self.provider == "ollama":
+            raw = self._extract_ollama(encoded, prompt)
+        else:
+            raise ValueError(f"Unsupported vision LLM provider: {self.provider}")
+        return parse_vision_response(raw)
 
     def _extract_openai(self, encoded: str, prompt: str) -> str:
         import httpx

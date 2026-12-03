@@ -152,6 +152,44 @@ Potential OCR technologies include:
 - **EasyOCR**
 - **PaddleOCR**
 
+#### Optional vision-LLM OCR (disabled by default)
+
+The `vision_llm` engine sends the **original colour prescription image** to a
+vision-language model and asks for structured JSON. Images are only resized when
+their long side exceeds 2000 px. The structured response is converted to plain
+lines for the existing regex/matching pipeline; entries marked `legible: false`
+and placeholder tokens such as `[unclear]` are dropped before matching.
+
+It is off by default. To enable it, set `enabled: true` for `vision_llm` in
+`backend/config/ocr.yaml`, then provide the provider settings through the
+environment.
+
+Hosted OpenAI-compatible provider:
+
+```powershell
+$env:OCR_BACKEND = "vision_llm"
+$env:VISION_LLM_API_KEY = "..."          # never commit this value
+$env:VISION_LLM_MODEL = "gpt-4.1-mini"
+$env:VISION_LLM_API_BASE = "https://api.openai.com/v1"
+```
+
+Local Ollama provider (no API key required):
+
+```powershell
+$env:OCR_BACKEND = "vision_llm"
+$env:VISION_LLM_PROVIDER = "ollama"
+$env:VISION_LLM_API_BASE = "http://localhost:11434"
+$env:VISION_LLM_MODEL = "qwen2.5-vl"
+```
+
+> **PHI warning:** Hosted providers receive the prescription image, which may
+> contain sensitive patient information. Only enable this engine for
+> de-identified or consented images, and confirm the provider's data-handling
+> terms first. A local Ollama server keeps images on the configured machine or
+> server, but that host must still be secured. The vision-LLM output remains
+> unverified and must be checked by a pharmacist or other qualified
+> professional.
+
 The project can later experiment with deep-learning-based OCR and handwriting recognition.
 
 OCR performance will be evaluated using:

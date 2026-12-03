@@ -50,13 +50,30 @@ def test_named_tuple_results_keep_tuple_api() -> None:
 
 
 def test_preprocess_modes() -> None:
+    original = preprocess_image(_png_bytes(), mode="original").image
     binary = preprocess_image(_png_bytes(), mode="threshold").image
     enhanced = preprocess_image(_png_bytes(), mode="enhanced").image
+    assert original.ndim == 3
     assert binary.ndim == enhanced.ndim == 2
     assert set(np.unique(binary)).issubset({0, 255})
     assert enhanced.max() > 0
     with pytest.raises(ValueError):
         preprocess_image(_png_bytes(), mode="unknown")
+
+
+def test_original_preprocess_preserves_colour_and_caps_long_side() -> None:
+    image = Image.new("RGB", (2400, 120), (200, 30, 40))
+    buffer = io.BytesIO()
+    image.save(buffer, format="PNG")
+
+    result = preprocess_image(buffer.getvalue(), mode="original")
+
+    assert max(result.image.shape[:2]) == 2000
+    assert result.image.ndim == 3
+    assert result.size["processed_width"] == 2000
+    assert result.size["processed_height"] == 100
+    # OpenCV keeps BGR channel order, so the red image has a red channel last.
+    assert result.image[0, 0].tolist() == [40, 30, 200]
 
 
 def test_ocr_registry_and_explicit_unavailable_engine(monkeypatch: pytest.MonkeyPatch) -> None:

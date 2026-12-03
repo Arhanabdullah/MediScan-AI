@@ -31,7 +31,9 @@ engines:
   vision_llm:
     enabled: false
     priority: 4
-    preferred_preprocess: enhanced
+    # Vision models work best on the original colour image; preprocess.py only
+    # resizes it when the long side exceeds 2000 px.
+    preferred_preprocess: original
     provider: openai_compatible
     model: gpt-4.1-mini
     api_base: https://api.openai.com/v1
@@ -40,11 +42,18 @@ engines:
     max_tokens: 1024
     temperature: 0
     prompt: |
-      Transcribe this handwritten prescription image exactly.
-      Return plain text only, preserving line order. Include medicine names,
-      strengths, forms, frequencies and durations when visible. Do not diagnose,
-      prescribe or add medical advice. Write [unclear] for any token you cannot
-      read; never guess.
+      Read this handwritten prescription image and identify only the medicines
+      that are actually written on it. Return JSON only, with no markdown fences
+      and no commentary, in exactly this shape:
+      {"medicines":[{"text":"<medicine name exactly as written>","strength":"<strength or null>","form":"<form or null>","frequency":"<frequency or null>","legible":true}]}
+      Rules:
+      - One object per medicine line.
+      - Keep "text" verbatim as written. Do not guess or substitute a similar brand.
+      - Use null for any field that is not visible.
+      - Set "legible" to false when the medicine name cannot be read reliably.
+      - Do not output placeholder tokens such as [unclear]; omit unreadable
+        fields or medicines instead.
+      - Do not diagnose, prescribe or add medical advice.
   demo:
     enabled: true
     priority: 99

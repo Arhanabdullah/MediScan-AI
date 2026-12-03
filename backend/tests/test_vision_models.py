@@ -24,7 +24,11 @@ from app.services.ml import (
     torch_available,
 )
 from app.services.ocr import OCRRegistry, VisionLLMEngine, extract_text
-from app.services.ocr.vision_llm import get_vision_llm_status
+from app.services.ocr.vision_llm import (
+    MAX_PROVIDER_IMAGE_DIMENSION,
+    get_vision_llm_status,
+    parse_vision_response,
+)
 
 
 def test_classifier_settings_can_select_cnn_checkpoint() -> None:
@@ -170,7 +174,7 @@ def test_vision_llm_ollama_does_not_require_api_key() -> None:
     assert engine.available() is True
 
 
-def test_vision_llm_returns_transcription_text(
+def test_vision_llm_returns_structured_transcription_text(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setenv("VISION_LLM_TEST_KEY", "secret-not-logged")
@@ -181,16 +185,92 @@ def test_vision_llm_returns_transcription_text(
         api_base="https://example.invalid/v1",
         api_key_env="VISION_LLM_TEST_KEY",
     )
+    response = {
+        "medicines": [
+            {
+                "text": "Paracetamol",
+                "strength": "500 mg",
+                "form": "tablet",
+                "frequency": "twice daily",
+                "legible": True,
+            }
+        ]
+    }
     monkeypatch.setattr(
         engine,
         "_extract_openai",
-        lambda encoded, prompt: "medicine: Paracetamol 500 mg tablet twice daily",
+        lambda encoded, prompt: f"```json\n{json.dumps(response)}\n```",
     )
     image = np.full((40, 80), 255, dtype=np.uint8)
     result = engine.extract(image)
     assert result.engine == "vision_llm"
-    assert "Paracetamol" in result.text
+    assert result.text == "Paracetamol 500 mg tablet twice daily"
     assert result.warnings == []
+
+
+def test_vision_llm_uses_original_preprocess_and_caps_long_side() -> None:
+    engine = VisionLLMEngine()
+    assert engine.preferred_preprocess == "original"
+
+    image = np.zeros((100, MAX_PROVIDER_IMAGE_DIMENSION + 400, 3), dtype=np.uint8)
+    prepared = engine._prepare_image(image)
+    assert prepared.ndim == 3
+    assert max(prepared.shape[:2]) == MAX_PROVIDER_IMAGE_DIMENSION
+    assert prepared.shape[1] > prepared.shape[0]
+
+
+def test_vision_llm_drops_illegible_entries_and_unclear_tokens() -> None:
+    response = {
+        "medicines": [
+            {
+                "text": "Paracetamol 500 mg",
+                "strength": "500 mg",
+                "form": "tablet",
+                "frequency": "twice daily",
+                "legible": True,
+            },
+            {
+                "text": "[unclear]",
+                "strength": None,
+                "form": None,
+                "frequency": None,
+                "legible": True,
+            },
+            {
+                "text": "Amoxicillin",
+                "strength": "500 mg",
+                "form": "capsule",
+                "frequency": "three times daily",
+                "legible": False,
+            },
+            {
+                "text": "Cetirizine [unclear]",
+                "strength": "10 mg",
+                "form": "tablet",
+                "frequency": "at bedtime",
+                "legible": True,
+            },
+        ]
+    }
+
+    text = parse_vision_response(
+        "The prescription contains:\n"
+        + json.dumps(response)
+        + "\nEnd of response."
+    )
+
+    assert text == (
+        "Paracetamol 500 mg tablet twice daily\n"
+        "Cetirizine 10 mg tablet at bedtime"
+    )
+    assert "Amoxicillin" not in text
+    assert "unclear" not in text.casefold()
+    assert "None" not in text
+
+
+def test_vision_llm_rejects_malformed_json() -> None:
+    with pytest.raises(ValueError, match="not valid JSON"):
+        parse_vision_response("Paracetamol 500 mg tablet twice daily")
 
 
 def test_vision_llm_status_never_exposes_api_key(
