@@ -91,3 +91,76 @@ training output and the model-info endpoint. Full suite: `python -m pytest -q`.
 - Next experiment: compare the corrector-enabled matcher against the fuzzy baseline on
   the existing `backend/data/eval_samples.json` via `scripts/evaluate.py`, then consider
   held-out templates with unseen aliases before any OCR/CNN work.
+
+## Stage 7 — before / after verification (2026-12-03)
+
+These numbers come from the synthetic fixtures in this repository. They are **not**
+clinical accuracy claims and say nothing about real prescriptions, handwriting or
+unseen medicine names.
+
+**Before** is commit `127bf92` (the pre-remediation tree, `matching.min_score: 0.0`,
+12-entry catalogue). **After** is the current tree with Stages 1–6 applied
+(`matching.min_score: 0.75`, 349-entry catalogue, abstention and verification flags).
+Both runs used the same machine and Tesseract installation.
+
+### `backend/scripts/benchmark_ocr.py` — `--no-save`
+
+| Engine | Before CER / WER | After CER / WER |
+| --- | --- | --- |
+| `tesseract` (threshold) | 0.0000 / 0.0000 | 0.0000 / 0.0000 |
+| fallback engine | `demo` 0.6667 / 0.6667 | `handwriting` 0.8903 / 1.0000 |
+
+The fallback row is not comparable: demo OCR is now gated behind `ENV=test`/`DEMO_MODE`,
+while the untrained handwriting/HOG fallback is registered as available. Printed-text OCR
+through Tesseract is unchanged.
+
+### `backend/scripts/evaluate.py` — `backend/data/eval_samples.json`
+
+| Metric | Before | After |
+| --- | ---: | ---: |
+| CER | 0.0124 | 0.0124 |
+| WER | 0.0736 | 0.0736 |
+| Medicine precision | 1.0000 | 1.0000 |
+| Medicine recall | 1.0000 | 1.0000 |
+| Medicine F1 | 1.0000 | 1.0000 |
+
+The five evaluation samples are clean, correctly spelled medicine lines, so both
+catalogues resolve them. This set does not exercise the false-positive problem.
+
+### Fixture images (`backend/tests/fixtures/ocr` plus one synthetic no-medicine page)
+
+Pipeline: preprocess -> Tesseract -> entity extraction -> matcher.
+
+| Metric | Before | After |
+| --- | ---: | ---: |
+| True-positive medicines | 6 | 6 |
+| False-positive medicines | 0 | 0 |
+| False-negative medicines | 0 | 0 |
+| Precision / recall | 1.0000 / 1.0000 | 1.0000 / 1.0000 |
+| False-positive medicines per image | 0.0 | 0.0 |
+
+The three fixture images contain no unrelated text, and the no-medicine page has no
+medicine-shaped tokens, so this clean set does not separate the two matchers either.
+
+### Non-medicine crops (the regression the remediation targets)
+
+Each of 25 non-medicine strings (form words such as `capsule`/`tablet`/`syrup`, clinical
+words such as `review`/`advice`/`normal`, and unmapped RxHand labels such as
+`flamex`/`bilaxe`) was passed through the matcher as a one-crop image.
+
+| Metric | Before | After |
+| --- | ---: | ---: |
+| Crops accepted as a catalogue medicine | 25 / 25 | 0 / 25 |
+| False-positive medicines per crop | 1.0 | 0.0 |
+
+This is the measurable change: the old `min_score: 0.0` snapped every crop to a
+catalogue row. Rejected crops now remain visible as `matched_name: null` items labelled
+"Not recognised – please verify" instead of inheriting a medicine, strength or form.
+
+### Test coverage added
+
+`backend/tests/test_end_to_end.py` asserts, for every fixture image, that each returned
+match is traceable to the fixture's ground-truth text, and that the synthetic
+no-medicine image returns no matched medicine. A text-only variant runs even when
+Tesseract is unavailable, and a crop-level test pins the 25 non-medicine strings to
+`matched_name: null`.
