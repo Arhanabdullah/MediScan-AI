@@ -62,11 +62,14 @@ handwriting:
     test_fraction: 0.15
 
   segmentation:
-    min_word_width: 18
-    min_word_height: 18
-    horizontal_kernel: 12
-    vertical_kernel: 3
-    max_words: 12
+    min_word_width: 10
+    min_word_height: 10
+    word_gap_ratio: 0.20
+    word_gap_min: 3
+    word_gap_max: 14
+    line_kernel_ratio: 0.20
+    line_min_length: 40
+    max_words: 30
 
   model:
     method: "hog-logistic-regression"

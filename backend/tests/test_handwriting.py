@@ -96,6 +96,75 @@ def test_segmentation_finds_a_rendered_word() -> None:
     assert all(crop.image.ndim == 2 and crop.image.size > 0 for crop in crops)
 
 
+@pytest.mark.parametrize(
+    "filename",
+    ["demo_prescription.png", "short_prescription.png", "typo_prescription.png"],
+)
+def test_segmentation_uses_fixture_images(filename: str) -> None:
+    image = cv2.imread(str(ROOT / "tests" / "fixtures" / "ocr" / filename))
+    assert image is not None
+    crops = segment_words(image)
+    assert crops
+    assert len(crops) <= settings.handwriting["segmentation"]["max_words"]
+    assert all(crop.image.ndim == 2 and crop.image.size > 0 for crop in crops)
+    assert all(crop.width > 0 and crop.height > 0 for crop in crops)
+
+
+def test_segmentation_returns_multiline_crops_in_reading_order() -> None:
+    image = np.full((500, 900, 3), 255, dtype=np.uint8)
+    lines = [
+        ("Aspirin 75 mg", (30, 80)),
+        ("Metformin 500 mg", (40, 240)),
+        ("Atorvastatin 10 mg", (25, 400)),
+    ]
+    for text, (x, y) in lines:
+        cv2.putText(
+            image, text, (x, y), cv2.FONT_HERSHEY_SIMPLEX, 1.0, (0, 0, 0), 2
+        )
+
+    crops = segment_words(image)
+    buckets: dict[int, list] = {0: [], 1: [], 2: []}
+    for crop in crops:
+        bucket = 0 if crop.y < 160 else 1 if crop.y < 320 else 2
+        buckets[bucket].append(crop)
+
+    assert all(buckets[index] for index in range(3))
+    for bucket in buckets.values():
+        assert [crop.x for crop in bucket] == sorted(crop.x for crop in bucket)
+    centers = [
+        max(crop.y + crop.height / 2 for crop in buckets[index])
+        for index in range(3)
+    ]
+    assert centers == sorted(centers)
+
+
+def test_segmentation_budget_prefers_large_dense_words_over_raster_order() -> None:
+    image = np.full((320, 800, 3), 255, dtype=np.uint8)
+    cv2.putText(image, "tiny", (20, 60), cv2.FONT_HERSHEY_SIMPLEX, 0.7, 0, 2)
+    cv2.putText(image, "Paracetamol", (100, 250), cv2.FONT_HERSHEY_SIMPLEX, 2.0, 0, 3)
+
+    crops = segment_words(image, {"max_words": 1, "min_word_width": 5, "min_word_height": 5})
+    assert len(crops) == 1
+    assert crops[0].width > 150
+    assert crops[0].y > 150
+
+
+def test_segmentation_removes_ruled_lines(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    image = np.full((300, 900, 3), 255, dtype=np.uint8)
+    cv2.line(image, (20, 200), (880, 200), (0, 0, 0), 2)
+    cv2.putText(image, "Paracetamol", (80, 100), cv2.FONT_HERSHEY_SIMPLEX, 1.2, 0, 3)
+
+    debug_dir = tmp_path / "debug"
+    monkeypatch.setenv("SEGMENT_DEBUG_DIR", str(debug_dir))
+    crops = segment_words(image)
+
+    assert crops
+    assert all(crop.width < 0.7 * image.shape[1] for crop in crops)
+    assert all(crop.y < 180 for crop in crops)
+    assert (debug_dir / "annotated.png").is_file()
+    assert len(list(debug_dir.glob("crop_*.png"))) == len(crops)
+
+
 def test_generator_writes_disjoint_synthetic_splits(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     from scripts import generate_handwriting_data as generator
 
