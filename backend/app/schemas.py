@@ -20,7 +20,7 @@ class Entity(BaseModel):
 class MedicineMatch(BaseModel):
     id: str
     text: str
-    matched_name: str
+    matched_name: str | None = None
     generic_name: str | None = None
     strength: str | None = None
     form: str | None = None

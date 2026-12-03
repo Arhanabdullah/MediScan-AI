@@ -65,7 +65,11 @@ def evaluate_samples(samples: list[dict]) -> dict:
         wer_values.append(word_error_rate(reference, hypothesis))
 
         entities = extract_entities(hypothesis)
-        predicted = [match_medicine(entity["value"])["matched_name"] for entity in entities["medicine_names"]]
+        predicted = []
+        for entity in entities["medicine_names"]:
+            match = match_medicine(entity["value"])
+            if match is not None and match["matched_name"]:
+                predicted.append(match["matched_name"])
         expected_medicines.update(sample.get("expected_medicines", []))
         predicted_medicines.update(predicted)
 

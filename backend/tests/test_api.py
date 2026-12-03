@@ -1,8 +1,13 @@
 import io
 import os
 import tempfile
+import sys
 import uuid
 from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
 os.environ["OCR_BACKEND"] = "demo"
 
@@ -16,7 +21,10 @@ os.environ["UPLOAD_DIR"] = str(_test_upload_dir)
 from fastapi.testclient import TestClient
 from PIL import Image
 
+from app import main
+from app.db import SessionLocal
 from app.main import app
+from app.models import DetectedMedicine
 
 client = TestClient(app)
 
@@ -101,6 +109,54 @@ def test_anonymous_scan_and_verify() -> None:
     assert verify_response.status_code == 200
     assert verify_response.json()["status"] == "verified"
     assert verify_response.json()["final_result"]["overall_confidence"] == 1.0
+
+
+def test_unverified_medicine_is_persisted(monkeypatch) -> None:
+    monkeypatch.setattr(
+        main,
+        "match_entities",
+        lambda entities: [
+            {
+                "id": "unverified-0",
+                "text": "qzxwvbq",
+                "matched_name": None,
+                "generic_name": None,
+                "strength": None,
+                "form": None,
+                "match_score": 0.0,
+                "confidence": 0.2,
+                "alternatives": [],
+            }
+        ],
+    )
+    headers = _auth_headers()
+    scan = client.post(
+        "/api/scan",
+        headers=headers,
+        files={"file": ("prescription.png", _image_bytes(), "image/png")},
+    )
+    assert scan.status_code == 200
+    scan_id = scan.json()["scan_id"]
+    assert scan.json()["medicines"][0]["matched_name"] is None
+
+    stored = client.get(f"/api/scan/{scan_id}", headers=headers)
+    assert stored.status_code == 200
+    item = stored.json()["medicines"][0]
+    assert item["matched_name"] is None
+    assert item["generic_name"] is None
+    assert item["strength"] is None
+    assert item["form"] is None
+
+    with SessionLocal() as db:
+        row = db.query(DetectedMedicine).filter_by(prescription_id=scan_id).one()
+        assert row.matched_name is None
+        assert row.generic_name is None
+        assert row.strength is None
+        assert row.form is None
+
+    result = client.get(f"/api/result/{scan_id}", headers=headers)
+    assert result.status_code == 200
+    assert result.json()["medicines"][0]["name"] == "qzxwvbq"
 
 
 def test_authenticated_scan_history_and_delete() -> None:

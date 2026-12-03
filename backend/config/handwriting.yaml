@@ -23,22 +23,14 @@ handwriting:
   candidate_prefix: "medicine: "
 
   # Classifier backend: "hog_logreg" (sklearn joblib) or "torchvision_cnn" (.pt).
-  # The CNN is opt-in and disabled until a checkpoint has been trained and
-  # evaluated on held-out data. Keep hog_logreg as the safe default.
+  # The CNN is selected here; fallback_to_hog keeps a working HOG artifact if
+  # the optional torch checkpoint is unavailable.
   classifier:
-  type: torchvision_cnn
-  fallback_to_hog: true
-  torch:
-    artifact: data/models/handwriting_cnn.pt
-    metadata: data/models/handwriting_cnn.json
-    image_size: 224
-    min_score: 0.30
-    device: auto
+    type: torchvision_cnn
+    fallback_to_hog: true
     artifact: data/models/handwriting_rxhand42.joblib
     metadata: data/models/handwriting_rxhand42.json
     min_score: 0.30
-    # Keep a working HOG artifact if the optional torch checkpoint is missing.
-    fallback_to_hog: true
     torch:
       arch: resnet18
       # Checkpoint plus metrics card written by scripts/train_handwriting_cnn.py.
@@ -47,7 +39,7 @@ handwriting:
       artifact: data/models/handwriting_cnn.pt
       metadata: data/models/handwriting_cnn.json
       image_size: 224
-      min_score: 0.30
+      min_score: 0.80
       batch_size: 32
       epochs: 15
       lr: 0.001

@@ -54,6 +54,7 @@ function ResultsPanel({ result, error, status, verification, onUpdateMedicine, o
 
   const entities = Object.entries(result.entities).filter(([, items]) => items.length > 0);
   const verifiedMedicines = verification?.final_result?.medicines ?? [];
+  const isUnverified = (medicine) => medicine.matched_name == null;
 
   return (
     <section className="panel results-panel" aria-labelledby="results-title">
@@ -120,7 +121,7 @@ function ResultsPanel({ result, error, status, verification, onUpdateMedicine, o
         ) : (
           <div className="medicine-list">
             {result.medicines.map((medicine, index) => (
-              <article className="medicine-card" key={medicine.id}>
+              <article className="medicine-card" key={`${medicine.id}-${index}`}>
                 <div className="medicine-card__head">
                   <span className="medicine-card__index">{index + 1}</span>
                   <div className="medicine-card__meta">
@@ -129,11 +130,15 @@ function ResultsPanel({ result, error, status, verification, onUpdateMedicine, o
                   </div>
                 </div>
 
+                {isUnverified(medicine) && (
+                  <p className="notice notice--warning">Not recognised – please verify</p>
+                )}
+
                 <label className="field field--full">
                   <span>Medicine name</span>
                   <input
                     type="text"
-                    value={medicine.name ?? medicine.matched_name}
+                    value={medicine.name ?? medicine.matched_name ?? medicine.text ?? ""}
                     onChange={(event) => onUpdateMedicine(medicine.id, { name: event.target.value })}
                   />
                 </label>

@@ -109,7 +109,7 @@ function App() {
         raw_text: result.raw_text,
         medicines: result.medicines.map((medicine) => ({
           id: medicine.id,
-          name: medicine.name || medicine.matched_name,
+          name: medicine.name || medicine.matched_name || medicine.text,
           strength: medicine.strength || null,
           frequency: medicine.frequency || null,
           confirmed: true,

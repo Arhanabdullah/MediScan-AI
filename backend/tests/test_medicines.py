@@ -20,6 +20,7 @@ from app.services.medicines import (
     MedicineRepository,
     SqlMedicineRepository,
     get_repository,
+    match_entities,
     match_medicine,
     normalize,
     phonetic_key,
@@ -149,6 +150,34 @@ def test_matcher_protocol_and_thresholds() -> None:
     assert set(match) >= {"id", "matched_name", "match_score", "confidence", "alternatives"}
     assert match_medicine(" ") is None
     assert match_medicine("Paracetamol", min_score=1.01) is None
+
+
+def test_gibberish_is_unverified_and_misspelling_still_matches() -> None:
+    assert match_medicine("qzxwvbq") is None
+    entities = {
+        "medicine_names": [
+            {"value": "qzxwvbq", "confidence": 0.8},
+            {"value": "paracetmol", "confidence": 0.9},
+        ],
+        "strengths": [{"value": "650 mg", "confidence": 0.9}],
+        "frequencies": [],
+        "durations": [],
+        "forms": [{"value": "tablet", "confidence": 0.9}],
+    }
+    matches = match_entities(entities)
+
+    unverified = matches[0]
+    assert unverified["text"] == "qzxwvbq"
+    assert unverified["matched_name"] is None
+    assert unverified["generic_name"] is None
+    assert unverified["strength"] is None
+    assert unverified["form"] is None
+    assert unverified["match_score"] == 0.0
+    assert unverified["confidence"] <= 0.2
+
+    assert matches[1]["matched_name"] == "Paracetamol"
+    assert matches[1]["strength"] == "650 mg"
+    assert matches[1]["form"] == "tablet"
 
 
 def test_per_entry_min_score_is_respected(tmp_path: Path) -> None:

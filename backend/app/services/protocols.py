@@ -42,7 +42,7 @@ class EntityResult(TypedDict):
 class MedicineMatchDict(TypedDict):
     id: str
     text: str
-    matched_name: str
+    matched_name: str | None
     generic_name: str | None
     strength: str | None
     form: str | None

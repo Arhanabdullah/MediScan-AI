@@ -20,6 +20,7 @@ from app.services.ml import (
     HandwritingMedicineClassifier,
     get_handwriting_classifier,
     reset_handwriting_classifier,
+    resolve_classifier_settings,
     set_handwriting_classifier,
 )
 from app.services.ml.handwriting_features import HOGFeatureExtractor, hog_features
@@ -47,6 +48,20 @@ def test_handwriting_config_is_loaded() -> None:
     assert config["seed"] == 20261128
     assert config["segmentation"]["max_words"] > 0
     assert config["candidate_prefix"]
+
+
+def test_classifier_config_is_nested_and_selects_cnn() -> None:
+    config = load_handwriting_config()
+    classifier = config["classifier"]
+    assert classifier["type"] == "torchvision_cnn"
+    assert classifier["fallback_to_hog"] is True
+    assert classifier["torch"]["arch"] == "resnet18"
+    assert classifier["torch"]["min_score"] == pytest.approx(0.80)
+
+    resolved = resolve_classifier_settings()
+    assert resolved["type"] == "torchvision_cnn"
+    assert resolved["min_score"] == pytest.approx(0.80)
+    assert resolved["fallback_to_hog"] is True
 
 
 def test_hog_features_are_fixed_length() -> None:

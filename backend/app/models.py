@@ -49,7 +49,7 @@ class DetectedMedicine(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     prescription_id: Mapped[str] = mapped_column(ForeignKey("prescriptions.id"), index=True)
     text: Mapped[str] = mapped_column(String(255))
-    matched_name: Mapped[str] = mapped_column(String(255))
+    matched_name: Mapped[str | None] = mapped_column(String(255), nullable=True)
     generic_name: Mapped[str | None] = mapped_column(String(255), nullable=True)
     strength: Mapped[str | None] = mapped_column(String(100), nullable=True)
     form: Mapped[str | None] = mapped_column(String(100), nullable=True)

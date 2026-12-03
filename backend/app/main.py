@@ -405,7 +405,7 @@ async def get_result(
         medicines=[
             {
                 "id": str(medicine.id),
-                "name": medicine.matched_name,
+                "name": medicine.matched_name or medicine.text,
                 "strength": medicine.strength,
                 "frequency": medicine.frequency,
                 "confidence": medicine.confidence,

@@ -27,6 +27,8 @@ except ImportError:
 MATCHING: dict[str, Any] = settings.matching
 MODEL_CONFIG: dict[str, Any] = settings.model["medicine_corrector"]
 _CACHE_SIZE = int(MATCHING.get("score_cache_size", 8192))
+# Rejected candidates stay visible to the user, but never inherit catalogue data.
+_UNVERIFIED_CONFIDENCE_CAP = 0.20
 
 
 @lru_cache(maxsize=_CACHE_SIZE)
@@ -224,6 +226,21 @@ def match_entities(entities: EntityResult) -> list[MedicineMatchDict]:
         form = forms[index] if index < len(forms) else (forms[0] if forms else None)
         match = match_medicine(entity["value"], strength, form)
         if match is None:
+            matches.append(
+                {
+                    "id": f"unverified-{index}",
+                    "text": entity["value"],
+                    "matched_name": None,
+                    "generic_name": None,
+                    "strength": None,
+                    "form": None,
+                    "match_score": 0.0,
+                    "confidence": round(
+                        min(float(entity["confidence"]), _UNVERIFIED_CONFIDENCE_CAP), 3
+                    ),
+                    "alternatives": [],
+                }
+            )
             continue
         match["confidence"] = round(
             match_weight * match["confidence"] + entity_weight * entity["confidence"],

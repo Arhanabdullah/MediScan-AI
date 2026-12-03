@@ -22,4 +22,4 @@ matching:
   # Added when both strength and form agree with the DB entry.
   form_bonus: 0.02
   # Global rejection threshold; per-entry min_score in medicines.json can raise it.
-  min_score: 0.0
+  min_score: 0.75
