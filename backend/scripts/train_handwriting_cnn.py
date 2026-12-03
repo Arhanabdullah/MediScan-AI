@@ -38,6 +38,7 @@ from app.services.ml.handwriting_cnn import (
     freeze_backbone,
     resolve_device,
 )
+from scripts.prepare_rxhand_dataset import load_background_rows
 
 try:
     from sklearn.metrics import accuracy_score, precision_recall_fscore_support
@@ -76,6 +77,45 @@ def _metrics(y_true: list[int], y_pred: list[int], class_count: int) -> dict[str
     }
 
 
+def _collect_logits(model: Any, loader: Any, device: str, torch: Any) -> tuple[Any, Any] | None:
+    """Collect logits and targets from one split for calibration."""
+    chunks: list[Any] = []
+    targets: list[Any] = []
+    model.eval()
+    with torch.no_grad():
+        for images, labels in loader:
+            chunks.append(model(images.to(device, non_blocking=True)).detach().cpu())
+            targets.append(labels.detach().cpu())
+    if not chunks:
+        return None
+    return torch.cat(chunks), torch.cat(targets)
+
+
+def _fit_temperature(logits: Any, targets: Any, torch: Any) -> float:
+    """Fit one positive temperature by minimising validation cross-entropy."""
+    if logits is None or targets is None or logits.numel() == 0:
+        return 1.0
+    temperature = torch.nn.Parameter(torch.ones(1, dtype=logits.dtype))
+    optimizer = torch.optim.LBFGS([temperature], lr=0.1, max_iter=50)
+    logits = logits.detach().float()
+    targets = targets.detach().long()
+
+    def closure() -> Any:
+        optimizer.zero_grad()
+        loss = torch.nn.functional.cross_entropy(
+            logits / temperature.clamp_min(1e-3), targets
+        )
+        loss.backward()
+        return loss
+
+    try:
+        optimizer.step(closure)
+    except RuntimeError:
+        return 1.0
+    value = float(temperature.detach().clamp_min(1e-3).cpu().item())
+    return round(value, 4) if np.isfinite(value) else 1.0
+
+
 def train(
     manifest_path: Path,
     artifact_path: Path,
@@ -93,6 +133,7 @@ def train(
     seed: int = 42,
     pretrained: bool = True,
     note: str = DEFAULT_NOTE,
+    include_background: Path | None = None,
 ) -> dict[str, Any]:
     try:
         import torch
@@ -122,6 +163,22 @@ def train(
 
     payload, samples = _load_manifest(manifest_path)
     data_dir = manifest_path.parent
+    background_count = 0
+    if include_background is not None:
+        background_rows = load_background_rows(include_background)
+        background_count = len(background_rows)
+        rng = random.Random(seed + 1)
+        rng.shuffle(background_rows)
+        n_test = max(1, int(background_count * 0.15)) if background_count >= 3 else 0
+        n_validation = max(1, int(background_count * 0.15)) if background_count >= 3 else 0
+        for index, row in enumerate(background_rows):
+            if index < n_test:
+                split = "test"
+            elif index < n_test + n_validation:
+                split = "validation"
+            else:
+                split = "train"
+            samples.append({**row, "split": split})
     splits = {
         name: [item for item in samples if item.get("split") == name]
         for name in ("train", "validation", "test")
@@ -274,6 +331,14 @@ def train(
         model.load_state_dict(best_state)
     model.eval()
 
+    calibration = _collect_logits(model, loaders["validation"], resolved_device, torch)
+    temperature = (
+        _fit_temperature(calibration[0], calibration[1], torch)
+        if calibration is not None
+        else 1.0
+    )
+    print(f"temperature={temperature:.4f}")
+
     evaluated = {
         name: run_epoch(loaders[name], training=False)
         for name in ("train", "validation", "test")
@@ -309,9 +374,11 @@ def train(
             "device": resolved_device,
             "num_workers": num_workers,
             "best_validation_f1": round(best_validation_f1, 4),
+            "temperature": temperature,
         },
         "history": history,
         "dataset": payload.get("metadata", {}),
+        "background_count": background_count,
         "note": note,
     }
     checkpoint = {
@@ -324,6 +391,7 @@ def train(
         "image_size": image_size,
         "mean": list(DEFAULT_MEAN),
         "std": list(DEFAULT_STD),
+        "temperature": temperature,
         "metrics": metrics,
         "seed": seed,
         "note": note,
@@ -377,6 +445,13 @@ def main(argv: list[str] | None = None) -> int:
         help="Do not download/load ImageNet weights (train from scratch)",
     )
     parser.add_argument("--note", default=DEFAULT_NOTE, help="Provenance note written to the metrics card.")
+    parser.add_argument(
+        "--include-background",
+        type=Path,
+        default=None,
+        metavar="DIR",
+        help="Add sorted crop images from DIR as the __background__ class",
+    )
     args = parser.parse_args(argv)
 
     metadata_path = args.metadata or args.artifact.with_suffix(".json")
@@ -396,6 +471,7 @@ def main(argv: list[str] | None = None) -> int:
         seed=args.seed,
         pretrained=not args.no_pretrained,
         note=args.note,
+        include_background=args.include_background,
     )
     return 0
 

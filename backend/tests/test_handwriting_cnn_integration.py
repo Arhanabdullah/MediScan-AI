@@ -130,6 +130,37 @@ def test_adapter_applies_threshold_and_maps_class_indices() -> None:
     assert nested_threshold.predict(VALID_IMAGE) is None
 
 
+def test_adapter_requires_margin_and_discards_background() -> None:
+    ambiguous = HandwritingClassifier(
+        FakePipeline((0.45, 0.55)),
+        config={"enabled": True, "min_score": 0.5},
+    )
+    assert ambiguous.predict(VALID_IMAGE) is None
+
+    permissive = HandwritingClassifier(
+        FakePipeline((0.45, 0.55)),
+        config={"enabled": True, "min_score": 0.5, "min_margin": 0.05},
+    )
+    assert permissive.predict(VALID_IMAGE) == ("beta", 0.55)
+
+    class BackgroundPipeline(FakePipeline):
+        def __init__(self) -> None:
+            super().__init__((0.9, 0.1))
+            self.classes_ = np.asarray(["__background__", "Paracetamol"])
+
+    background = HandwritingClassifier(
+        BackgroundPipeline(),
+        config={"enabled": True, "min_score": 0.5},
+    )
+    assert background.predict(VALID_IMAGE) is None
+
+
+def test_default_classifier_thresholds_are_strict() -> None:
+    resolved = resolve_classifier_settings({"enabled": True})
+    assert resolved["min_score"] == pytest.approx(0.70)
+    assert resolved["min_margin"] == pytest.approx(0.25)
+
+
 def test_adapter_rejects_empty_and_malformed_images() -> None:
     classifier = HandwritingClassifier(
         FakePipeline(),
@@ -176,6 +207,7 @@ def test_torch_checkpoint_maps_labels_and_uses_configured_image_size(
         "image_size": 64,
         "mean": [0.5, 0.5, 0.5],
         "std": [0.5, 0.5, 0.5],
+        "temperature": 2.5,
     }
     artifact = tmp_path / "handwriting.pt"
     artifact.write_bytes(b"not-read-by-the-mock")
@@ -198,6 +230,7 @@ def test_torch_checkpoint_maps_labels_and_uses_configured_image_size(
     assert backend is not None
     assert backend.classes_.tolist() == ["alpha", "beta"]
     assert backend.image_size == 128
+    assert backend.temperature == pytest.approx(2.5)
     assert backend.predict_proba([np.zeros((8, 8), dtype=np.uint8)]).shape == (1, 2)
 
     adapter = HandwritingClassifier(
@@ -222,6 +255,34 @@ def test_torch_checkpoint_maps_labels_and_uses_configured_image_size(
     assert info["device"] == "cpu"
     assert info["image_size"] == 128
     assert info["threshold"] == pytest.approx(0.3)
+
+
+def test_torch_predict_proba_applies_temperature() -> None:
+    torch = pytest.importorskip("torch")
+    from app.services.ml import handwriting_cnn
+
+    class ConstantModel(torch.nn.Module):
+        def forward(self, values: object) -> object:
+            return torch.tensor([2.0, 0.0], device=values.device).repeat(values.size(0), 1)  # type: ignore[attr-defined]
+
+    backend = handwriting_cnn.TorchHandwritingClassifier(
+        ConstantModel(),
+        ["alpha", "beta"],
+        config={"temperature": 2.0, "device": "cpu"},
+    )
+    probabilities = backend.predict_proba([VALID_IMAGE])[0]
+    expected = torch.softmax(torch.tensor([1.0, 0.0]), dim=0).numpy()
+    assert np.allclose(probabilities, expected, atol=1e-6)
+
+
+def test_validation_temperature_fit_is_positive() -> None:
+    torch = pytest.importorskip("torch")
+    from scripts.train_handwriting_cnn import _fit_temperature
+
+    logits = torch.tensor([[2.0, 0.0], [0.2, 1.8], [1.5, 0.1]])
+    targets = torch.tensor([0, 1, 0])
+    temperature = _fit_temperature(logits, targets, torch)
+    assert 0 < temperature < 10
 
 
 def test_torch_checkpoint_without_labels_is_rejected(

@@ -17,7 +17,7 @@ handwriting:
   artifact: data/models/handwriting_rxhand42.joblib
   metadata: data/models/handwriting_rxhand42.json
   # Selected on the validation split of the RxHand dataset.
-  min_score: 0.30
+  min_score: 0.70
   # Prefix emitted predictions so the regex stage treats them as medicine
   # candidates even when the text is a brand word rather than a catalogue name.
   candidate_prefix: "medicine: "
@@ -30,7 +30,8 @@ handwriting:
     fallback_to_hog: true
     artifact: data/models/handwriting_rxhand42.joblib
     metadata: data/models/handwriting_rxhand42.json
-    min_score: 0.30
+    min_score: 0.70
+    min_margin: 0.25
     torch:
       arch: resnet18
       # Checkpoint plus metrics card written by scripts/train_handwriting_cnn.py.

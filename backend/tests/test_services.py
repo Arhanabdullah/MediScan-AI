@@ -1,8 +1,11 @@
 import io
 import json
 import logging
+import os
 import sys
 from pathlib import Path
+
+os.environ["ENV"] = "test"
 
 import numpy as np
 import pytest
@@ -17,7 +20,7 @@ from app.services import medicines as medicine_service
 from app.services.confidence import calculate_breakdown
 from app.services.logging import JSONFormatter, correlation_id
 from app.services.nlp import extract_entities
-from app.services.ocr import OCRRegistry, extract_text, resolve_engine
+from app.services.ocr import DemoEngine, OCRRegistry, extract_text, resolve_engine
 from app.services.preprocess import preprocess_image
 from app.services.protocols import ConfidenceContext, OCREngine, PreprocessResult
 import benchmark_ocr
@@ -71,6 +74,22 @@ def test_ocr_registry_and_explicit_unavailable_engine(monkeypatch: pytest.Monkey
     unavailable = extract_text(np.zeros((40, 40), dtype=np.uint8), "tesseract")
     assert unavailable.engine == "tesseract-unavailable"
     assert unavailable.text == ""
+
+
+def test_demo_engine_is_disabled_outside_test_and_demo_mode(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("ENV", raising=False)
+    monkeypatch.delenv("DEMO_MODE", raising=False)
+    assert DemoEngine().available() is False
+    result = extract_text(np.zeros((40, 40), dtype=np.uint8), "demo")
+    assert result.text == ""
+    assert result.engine == "ocr-unavailable"
+    assert result.warnings == ["No OCR engine available"]
+
+    monkeypatch.setenv("DEMO_MODE", "true")
+    assert DemoEngine().available() is True
+    assert extract_text(np.zeros((40, 40), dtype=np.uint8), "demo").text == settings.demo_text.strip()
 
 
 def test_entity_extraction_reads_configured_patterns() -> None:

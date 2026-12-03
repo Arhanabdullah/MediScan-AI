@@ -251,6 +251,11 @@ class TorchHandwritingClassifier:
         self.std = tuple(float(value) for value in self.config.get("std", DEFAULT_STD))
         if len(self.mean) != 3 or len(self.std) != 3:
             raise ValueError("mean/std must each contain three values")
+        self.temperature = float(
+            self.config.get("temperature", self.metadata.get("temperature", 1.0))
+        )
+        if not np.isfinite(self.temperature) or self.temperature <= 0:
+            raise ValueError("temperature must be a positive finite number")
         self.device = resolve_device(self.config.get("device", "auto"), self.torch)
         self.model = model.to(self.device)
         self.model.eval()
@@ -276,7 +281,7 @@ class TorchHandwritingClassifier:
         batch = self.torch.cat(tensors, dim=0).to(self.device)
         with self.torch.no_grad():
             logits = self.model(batch)
-            probabilities = self.torch.softmax(logits, dim=1)
+            probabilities = self.torch.softmax(logits / self.temperature, dim=1)
         return probabilities.detach().cpu().numpy()
 
 
@@ -348,6 +353,14 @@ def _checkpoint_runtime_config(
             },
         )
 
+    temperature_value = runtime_config.get("temperature", checkpoint.get("temperature", 1.0))
+    try:
+        temperature = float(temperature_value)
+    except (TypeError, ValueError) as error:
+        raise ValueError("checkpoint temperature must be numeric") from error
+    if not np.isfinite(temperature) or temperature <= 0:
+        raise ValueError("checkpoint temperature must be a positive finite number")
+
     mean = runtime_config.get("mean", checkpoint.get("mean", DEFAULT_MEAN))
     std = runtime_config.get("std", checkpoint.get("std", DEFAULT_STD))
     try:
@@ -363,6 +376,7 @@ def _checkpoint_runtime_config(
         "image_size": image_size,
         "mean": mean,
         "std": std,
+        "temperature": temperature,
     }
 
 

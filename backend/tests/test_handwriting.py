@@ -55,12 +55,14 @@ def test_classifier_config_is_nested_and_selects_cnn() -> None:
     classifier = config["classifier"]
     assert classifier["type"] == "torchvision_cnn"
     assert classifier["fallback_to_hog"] is True
+    assert classifier["min_margin"] == pytest.approx(0.25)
     assert classifier["torch"]["arch"] == "resnet18"
     assert classifier["torch"]["min_score"] == pytest.approx(0.80)
 
     resolved = resolve_classifier_settings()
     assert resolved["type"] == "torchvision_cnn"
     assert resolved["min_score"] == pytest.approx(0.80)
+    assert resolved["hog_min_score"] == pytest.approx(0.70)
     assert resolved["fallback_to_hog"] is True
 
 
@@ -159,6 +161,64 @@ def test_training_writes_artifact_and_metrics(tmp_path: Path, monkeypatch: pytes
     assert artifact.is_file()
     assert metadata["metrics"]["test"]["accuracy"] >= 0.0
     assert metadata["labels"]
+
+
+def test_background_crops_can_be_added_to_manifest(tmp_path: Path) -> None:
+    from scripts.prepare_rxhand_dataset import (
+        BACKGROUND_LABEL,
+        build_manifest,
+        load_background_rows,
+    )
+
+    background_dir = tmp_path / "background"
+    background_dir.mkdir()
+    for index in range(3):
+        cv2.imwrite(str(background_dir / f"bg-{index}.png"), np.full((40, 80), 255, np.uint8))
+
+    rows = load_background_rows(background_dir)
+    assert len(rows) == 3
+    assert all(row["label"] == BACKGROUND_LABEL for row in rows)
+
+    manifest = build_manifest(
+        rows,
+        min_count=2,
+        validation_fraction=0.15,
+        test_fraction=0.15,
+        seed=1,
+    )
+    assert {sample["label"] for sample in manifest["samples"]} == {BACKGROUND_LABEL}
+
+
+def test_background_crop_script_writes_crops_and_index(tmp_path: Path) -> None:
+    from scripts.make_background_crops import make_background_crops
+
+    image_dir = tmp_path / "images"
+    image_dir.mkdir()
+    image = np.full((72, 220), 255, dtype=np.uint8)
+    cv2.putText(image, "Rx 123", (8, 48), cv2.FONT_HERSHEY_SIMPLEX, 0.8, 0, 2)
+    cv2.imwrite(str(image_dir / "page.png"), image)
+
+    output_dir = tmp_path / "crops"
+    rows = make_background_crops(image_dir, output_dir)
+    assert rows
+    assert (output_dir / "crops.csv").is_file()
+    assert all((output_dir / row["crop"]).is_file() for row in rows)
+
+
+def test_train_cnn_cli_accepts_background_directory(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from scripts import train_handwriting_cnn as trainer
+
+    captured: dict[str, object] = {}
+
+    def fake_train(*args: object, **kwargs: object) -> dict[str, object]:
+        captured.update(kwargs)
+        return {}
+
+    monkeypatch.setattr(trainer, "train", fake_train)
+    assert trainer.main(["--include-background", str(tmp_path)]) == 0
+    assert captured["include_background"] == tmp_path
 
 
 def test_rxhand_manifest_builder_creates_all_splits() -> None:

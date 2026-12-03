@@ -3,7 +3,9 @@
 The CSV must have ``Images`` and ``Text`` columns. Labels are lowercased so case
 variants become one class. Classes below ``--min-count`` are skipped because a
 word classifier cannot learn them reliably. Image paths in the manifest are
-absolute; the original images are never copied into the repository.
+absolute; the original images are never copied into the repository. Use
+``--include-background DIR`` to add sorted non-medicine crops as the
+``__background__`` class.
 
 Example (from backend/):
     python scripts/prepare_rxhand_dataset.py \
@@ -57,6 +59,29 @@ def load_rows(csv_path: Path, images_dir: Path) -> list[dict[str, str]]:
         raise ValueError(f"{len(missing)} labelled images were not found, e.g. {missing[:3]}")
     if not rows:
         raise ValueError(f"No usable rows found in {csv_path}")
+    return rows
+
+
+BACKGROUND_LABEL = "__background__"
+IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".bmp", ".tif", ".tiff"}
+
+
+def load_background_rows(directory: Path) -> list[dict[str, str]]:
+    """List sorted crop images as non-medicine ``__background__`` samples."""
+    if not directory.is_dir():
+        raise ValueError(f"Background directory not found: {directory}")
+    rows: list[dict[str, str]] = []
+    for path in sorted(directory.iterdir()):
+        if path.is_file() and path.suffix.lower() in IMAGE_SUFFIXES:
+            rows.append(
+                {
+                    "image": path.resolve().as_posix(),
+                    "label": BACKGROUND_LABEL,
+                    "source_text": f"background: {path.name}",
+                }
+            )
+    if not rows:
+        raise ValueError(f"No crop images found in {directory}")
     return rows
 
 
@@ -132,15 +157,27 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--validation-fraction", type=float, default=0.15)
     parser.add_argument("--test-fraction", type=float, default=0.15)
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument(
+        "--include-background",
+        type=Path,
+        default=None,
+        metavar="DIR",
+        help="Add sorted crop images from DIR as the __background__ class",
+    )
     args = parser.parse_args(argv)
 
     rows = load_rows(args.csv, args.images)
+    if args.include_background is not None:
+        rows.extend(load_background_rows(args.include_background))
     payload = build_manifest(
         rows,
         args.min_count,
         args.validation_fraction,
         args.test_fraction,
         args.seed,
+    )
+    payload["metadata"]["background_count"] = sum(
+        1 for row in rows if row["label"] == BACKGROUND_LABEL
     )
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

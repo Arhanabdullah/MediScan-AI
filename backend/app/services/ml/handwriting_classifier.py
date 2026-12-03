@@ -32,7 +32,9 @@ _lock = threading.Lock()
 _instance: HandwritingClassifier | None = None  # type: ignore[name-defined]
 _injected: Any | None = None
 
-_DEFAULT_MIN_SCORE = 0.55
+_DEFAULT_MIN_SCORE = 0.70
+_DEFAULT_MIN_MARGIN = 0.25
+_BACKGROUND_LABEL = "__background__"
 
 
 def _resolve_path(value: str | Path) -> Path:
@@ -77,6 +79,12 @@ def resolve_classifier_settings(config: dict[str, Any] | None = None) -> dict[st
     hog_min_score = float(
         classifier.get("min_score", source.get("min_score", _DEFAULT_MIN_SCORE))
     )
+    try:
+        min_margin = float(
+            classifier.get("min_margin", source.get("min_margin", _DEFAULT_MIN_MARGIN))
+        )
+    except (TypeError, ValueError):
+        min_margin = _DEFAULT_MIN_MARGIN
     default_min_score = hog_min_score
     if classifier_type == "torchvision_cnn" and "min_score" in torch_config:
         default_min_score = torch_config["min_score"]
@@ -88,6 +96,7 @@ def resolve_classifier_settings(config: dict[str, Any] | None = None) -> dict[st
         "hog_artifact": hog_artifact,
         "hog_metadata": hog_metadata,
         "min_score": float(default_min_score),
+        "min_margin": min_margin,
         "hog_min_score": hog_min_score,
         "fallback_to_hog": bool(classifier.get("fallback_to_hog", True)),
         "torch": torch_config,
@@ -173,6 +182,11 @@ class HandwritingClassifier:
                         self.config["min_score"] = float(settings_payload["min_score"])
                     except (TypeError, ValueError):
                         pass
+                if "min_margin" in settings_payload:
+                    try:
+                        self.config["min_margin"] = float(settings_payload["min_margin"])
+                    except (TypeError, ValueError):
+                        pass
                 if self._metadata_loader is not None:
                     try:
                         metadata = self._metadata_loader(settings_payload)
@@ -215,15 +229,25 @@ class HandwritingClassifier:
                 )
             index = int(row.argmax())
             score = float(row[index])
-            if not np.isfinite(score):
+            if not np.isfinite(row).all():
                 raise ValueError("predict_proba returned a non-finite score")
             threshold_value = self.config.get("min_score")
-            if threshold_value is None:
-                threshold_value = resolve_classifier_settings(self.config)["min_score"]
+            margin_value = self.config.get("min_margin")
+            if threshold_value is None or margin_value is None:
+                resolved = resolve_classifier_settings(self.config)
+                if threshold_value is None:
+                    threshold_value = resolved["min_score"]
+                if margin_value is None:
+                    margin_value = resolved["min_margin"]
             threshold = float(threshold_value)
-            if score < threshold:
+            min_margin = float(margin_value)
+            ordered = np.sort(row)[::-1]
+            runner_up = float(ordered[1]) if ordered.size > 1 else 0.0
+            if score < threshold or (score - runner_up) < min_margin:
                 return None
             label = str(classes[index])
+            if label == _BACKGROUND_LABEL:
+                return None
         except Exception as error:
             logger.warning(
                 "handwriting_classifier_failed",
@@ -237,6 +261,7 @@ class HandwritingClassifier:
         classifier_settings = self._effective_settings or resolve_classifier_settings(
             self.config
         )
+        classifier_settings.setdefault("min_margin", _DEFAULT_MIN_MARGIN)
         is_cnn = classifier_settings["type"] == "torchvision_cnn"
         device = getattr(pipeline, "device", None) if is_cnn and pipeline is not None else None
         image_size = (
@@ -258,7 +283,7 @@ class HandwritingClassifier:
             "architecture": (
                 (
                     self.metadata.get("architecture")
-                    or classifier_settings["torch"].get("arch")
+                    or dict(classifier_settings.get("torch") or {}).get("arch")
                 )
                 if is_cnn
                 else None
@@ -267,6 +292,7 @@ class HandwritingClassifier:
             "device": device,
             "image_size": image_size,
             "threshold": self.config.get("min_score", classifier_settings["min_score"]),
+            "min_margin": self.config.get("min_margin", classifier_settings["min_margin"]),
             "metrics": self.metadata.get("metrics", {}),
             "note": self.metadata.get(
                 "note", "No trained handwriting medicine classifier artifact is loaded."
@@ -366,6 +392,7 @@ def get_handwriting_classifier() -> HandwritingClassifier:
                     runtime = {
                         **CONFIG,
                         "min_score": classifier_settings["min_score"],
+                        "min_margin": classifier_settings["min_margin"],
                     }
                     _instance = HandwritingClassifier(
                         _injected,

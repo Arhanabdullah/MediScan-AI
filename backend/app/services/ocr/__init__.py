@@ -138,8 +138,13 @@ def extract_text(image: np.ndarray, engine_name: str | None = None) -> OCRResult
 
     engine = resolve_engine(requested)
     if not engine.available():
+        if isinstance(engine, DemoEngine):
+            # Demo OCR is intentionally disabled outside test/demo mode. Report
+            # it as a normal no-engine result instead of a fake demo extraction.
+            result = engine.extract(image)
+            return OCRResult(result.text, result.engine, warnings + result.warnings)
         if requested != "auto":
-            warnings = [f"{engine.display_name} is not installed; OCR is unavailable."]
+            warnings.append(f"{engine.display_name} is not installed; OCR is unavailable.")
             return OCRResult("", f"{engine.name}-unavailable", warnings)
         engine = _fallback_engine()
 
