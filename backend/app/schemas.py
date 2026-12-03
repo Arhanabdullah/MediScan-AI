@@ -27,6 +27,8 @@ class MedicineMatch(BaseModel):
     match_score: float = Field(ge=0, le=1)
     confidence: float = Field(ge=0, le=1)
     alternatives: list[str] = Field(default_factory=list)
+    # Whether the matched catalogue row itself has been pharmacist-verified.
+    verified: bool = False
 
 
 class ScanResponse(BaseModel):

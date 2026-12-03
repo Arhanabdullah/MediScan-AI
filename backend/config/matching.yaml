@@ -23,3 +23,7 @@ matching:
   form_bonus: 0.02
   # Global rejection threshold; per-entry min_score in medicines.json can raise it.
   min_score: 0.75
+  # Entries whose primary generic names are this close must use a raised
+  # per-entry min_score so look-alike medicines are not confused.
+  lookalike_max_distance: 2
+  lookalike_min_score: 0.85

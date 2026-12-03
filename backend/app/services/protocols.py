@@ -49,6 +49,7 @@ class MedicineMatchDict(TypedDict):
     match_score: float
     confidence: float
     alternatives: list[str]
+    verified: bool
 
 
 @dataclass(frozen=True)

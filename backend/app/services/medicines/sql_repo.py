@@ -21,11 +21,27 @@ CREATE TABLE IF NOT EXISTS medicines (
     strength     TEXT,
     form         TEXT,
     aliases      TEXT NOT NULL DEFAULT '[]',
-    min_score    REAL
+    min_score    REAL,
+    drug_class   TEXT,
+    source       TEXT,
+    verified     INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS idx_medicines_name ON medicines(name);
 CREATE INDEX IF NOT EXISTS idx_medicines_generic ON medicines(generic_name);
 """
+
+_SELECT_COLUMNS = (
+    "id, name, generic_name, strength, form, aliases, min_score, "
+    "drug_class, source, verified"
+)
+
+# Columns added after the first SQLite release. They are added in-place so an
+# existing data/medicines.db keeps working without a manual migration.
+_ADDED_COLUMNS = (
+    ("drug_class", "TEXT"),
+    ("source", "TEXT"),
+    ("verified", "INTEGER NOT NULL DEFAULT 0"),
+)
 
 
 class SqlMedicineRepository:
@@ -36,6 +52,15 @@ class SqlMedicineRepository:
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         with self._connect() as connection:
             connection.executescript(SCHEMA)
+            existing = {
+                row[1]
+                for row in connection.execute("PRAGMA table_info(medicines)").fetchall()
+            }
+            for column, definition in _ADDED_COLUMNS:
+                if column not in existing:
+                    connection.execute(
+                        f"ALTER TABLE medicines ADD COLUMN {column} {definition}"
+                    )
 
     def _connect(self) -> sqlite3.Connection:
         return sqlite3.connect(self.db_path)
@@ -54,6 +79,9 @@ class SqlMedicineRepository:
             form=row[4],
             aliases=aliases,
             min_score=row[6],
+            drug_class=row[7],
+            source=row[8],
+            verified=bool(row[9]),
         )
 
     @staticmethod
@@ -66,21 +94,22 @@ class SqlMedicineRepository:
             medicine.form,
             json.dumps(medicine.aliases, ensure_ascii=False),
             medicine.min_score,
+            medicine.drug_class,
+            medicine.source,
+            int(bool(medicine.verified)),
         )
 
     def all(self) -> list[Medicine]:
         with self._connect() as connection:
             rows = connection.execute(
-                "SELECT id, name, generic_name, strength, form, aliases, min_score "
-                "FROM medicines ORDER BY name"
+                f"SELECT {_SELECT_COLUMNS} FROM medicines ORDER BY name"
             ).fetchall()
         return [self._row_to_medicine(row) for row in rows]
 
     def get(self, medicine_id: str) -> Medicine | None:
         with self._connect() as connection:
             row = connection.execute(
-                "SELECT id, name, generic_name, strength, form, aliases, min_score "
-                "FROM medicines WHERE id = ?",
+                f"SELECT {_SELECT_COLUMNS} FROM medicines WHERE id = ?",
                 (medicine_id,),
             ).fetchone()
         return self._row_to_medicine(row) if row else None
@@ -103,8 +132,9 @@ class SqlMedicineRepository:
         with self._connect() as connection:
             connection.execute("DELETE FROM medicines")
             connection.executemany(
-                "INSERT INTO medicines (id, name, generic_name, strength, form, aliases, min_score) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?)",
+                "INSERT INTO medicines (id, name, generic_name, strength, form, aliases, "
+                "min_score, drug_class, source, verified) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 rows,
             )
         return len(rows)

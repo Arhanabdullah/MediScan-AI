@@ -88,6 +88,7 @@ def test_anonymous_scan_and_verify() -> None:
     assert data["ocr_engine"] == "demo-fallback"
     assert data["raw_text"]
     assert data["medicines"]
+    assert all("verified" in medicine for medicine in data["medicines"])
     assert client.get(f"/api/scan/{data['scan_id']}").status_code == 200
 
     verify_response = client.post(
@@ -139,6 +140,7 @@ def test_unverified_medicine_is_persisted(monkeypatch) -> None:
     assert scan.status_code == 200
     scan_id = scan.json()["scan_id"]
     assert scan.json()["medicines"][0]["matched_name"] is None
+    assert scan.json()["medicines"][0]["verified"] is False
 
     stored = client.get(f"/api/scan/{scan_id}", headers=headers)
     assert stored.status_code == 200
@@ -147,6 +149,7 @@ def test_unverified_medicine_is_persisted(monkeypatch) -> None:
     assert item["generic_name"] is None
     assert item["strength"] is None
     assert item["form"] is None
+    assert item["verified"] is False
 
     with SessionLocal() as db:
         row = db.query(DetectedMedicine).filter_by(prescription_id=scan_id).one()

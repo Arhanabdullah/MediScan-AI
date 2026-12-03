@@ -131,9 +131,23 @@ def _combined_score(
     return best
 
 
+@lru_cache(maxsize=_CACHE_SIZE)
+def _normalize_strength(value: str) -> str:
+    """Compact a strength for comparison without list-number stripping.
+
+    ``normalize`` removes a leading ``1.``/``2.`` list marker, which would turn
+    ``650 mg`` into ``mg`` and make every strength look identical.
+    """
+    return re.sub(r"[^a-z0-9./]+", "", value.lower())
+
+
 def _bonus(medicine: Medicine, strength: str | None, form: str | None) -> float:
     bonus = 0.0
-    if strength and medicine.strength and normalize(strength) == normalize(medicine.strength):
+    if (
+        strength
+        and medicine.strength
+        and _normalize_strength(strength) == _normalize_strength(medicine.strength)
+    ):
         bonus += float(MATCHING.get("strength_bonus", 0.05))
     if form and medicine.form:
         candidate_form = normalize(form).rstrip("s")
@@ -170,15 +184,29 @@ def match_medicine(
     )
 
     global_min = float(MATCHING.get("min_score", 0.0)) if min_score is None else min_score
-    chosen_index = -1
+    # Attach the strength/form bonus before choosing, otherwise a generic entry
+    # that happens to appear earlier in the catalogue can beat the exact
+    # strength variant when the name score is identical (e.g. Paracetamol
+    # 500 mg vs 650 mg). Rank on the uncapped score so an exact name match at
+    # 1.0 can still be won by the matching strength; report the capped score.
+    evaluated: list[tuple[float, float, Medicine, float]] = []
+    for raw_score, medicine in scored:
+        bonus = _bonus(medicine, strength, form)
+        evaluated.append(
+            (
+                raw_score + bonus,
+                min(1.0, raw_score + bonus),
+                medicine,
+                max(global_min, float(medicine.min_score or 0.0)),
+            )
+        )
+    evaluated.sort(key=lambda item: item[0], reverse=True)
+
     chosen_score = 0.0
     chosen_medicine: Medicine | None = None
-
-    for index, (raw_score, medicine) in enumerate(scored):
-        final_score = min(1.0, raw_score + _bonus(medicine, strength, form))
-        threshold = max(global_min, float(medicine.min_score or 0.0))
+    for _, final_score, medicine, threshold in evaluated:
         if final_score >= threshold:
-            chosen_index, chosen_score, chosen_medicine = index, final_score, medicine
+            chosen_score, chosen_medicine = final_score, medicine
             break
 
     if chosen_medicine is None:
@@ -186,8 +214,9 @@ def match_medicine(
 
     alternatives = [
         medicine.name
-        for score, medicine in scored[chosen_index + 1 :]
-        if score > float(MATCHING.get("alternative_threshold", 0.35))
+        for _, score, medicine, _ in evaluated
+        if medicine is not chosen_medicine
+        and score > float(MATCHING.get("alternative_threshold", 0.35))
     ][: int(MATCHING.get("max_alternatives", 3))]
 
     match_score = round(chosen_score, 3)
@@ -210,6 +239,7 @@ def match_medicine(
         "match_score": match_score,
         "confidence": confidence,
         "alternatives": alternatives,
+        "verified": bool(getattr(chosen_medicine, "verified", False)),
     }
 
 
@@ -239,6 +269,7 @@ def match_entities(entities: EntityResult) -> list[MedicineMatchDict]:
                         min(float(entity["confidence"]), _UNVERIFIED_CONFIDENCE_CAP), 3
                     ),
                     "alternatives": [],
+                    "verified": False,
                 }
             )
             continue

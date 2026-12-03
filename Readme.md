@@ -238,6 +238,39 @@ Confidence Score
 
 Later versions may experiment with machine-learning or deep-learning approaches for medicine recognition.
 
+#### Medicine catalogue and pharmacist review
+
+The catalogue at `backend/app/data/medicines.json` is generated from the
+curated CSV in `backend/data/catalogue_source/medicines.csv`. The CSV carries
+the generic name, brand names, strength, form, drug class, provenance
+(`source`) and a `verified` flag, and the builder merges brand names and known
+handwriting misspellings into the matcher's aliases.
+
+The seeded catalogue currently marks **every row `verified: false`** because it
+was assembled as a development dataset, not from a cited authoritative source.
+Do not treat an extracted medicine as clinically confirmed just because it
+matched the catalogue. Before any real-world use, a pharmacist must review every
+row and set `verified: true` only when the row is backed by a source named in
+that row's `source` field (for example CDSCO, NLEM India, the Indian
+Pharmacopoeia, or the WHO Essential Medicines List). The scan API exposes the
+same `verified` flag on each matched medicine, and the UI labels unverified
+catalogue entries with a reminder to check a current formulary.
+
+Rebuild and validate the catalogue from `backend/`:
+
+```powershell
+python -m scripts.manage_medicines validate-catalogue
+python -m scripts.manage_medicines build-catalogue
+python -m scripts.manage_medicines build-catalogue --check
+python -m scripts.manage_medicines export-csv data/medicines_snapshot.csv
+```
+
+`build-catalogue` fails on duplicate ids/records, missing fields, aliases shared
+by different generics, and look-alike generic names that do not carry a raised
+per-entry `min_score` (default: edit distance ≤ 2 requires `min_score` ≥ 0.85).
+It also reports which RxHand classifier labels could not be mapped to a
+catalogue entry; unmapped labels are left unguessed.
+
 ---
 
 ### 4. NLP and Entity Extraction

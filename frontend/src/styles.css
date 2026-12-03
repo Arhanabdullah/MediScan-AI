@@ -658,6 +658,12 @@ button:disabled {
   font-size: 0.7rem;
 }
 
+.medicine-card__catalogue {
+  margin: 0 0 10px;
+  color: var(--muted);
+  font-size: 0.7rem;
+}
+
 .disclaimer {
   display: flex;
   gap: 14px;

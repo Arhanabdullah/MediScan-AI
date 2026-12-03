@@ -8,15 +8,20 @@ Run from backend/ (all paths are resolved relative to backend/ unless absolute):
     python -m scripts.manage_medicines migrate --dry-run
     python -m scripts.manage_medicines import data/extra_medicines.csv
     python -m scripts.manage_medicines export data/medicines_snapshot.json
+    python -m scripts.manage_medicines export-csv data/medicines_snapshot.csv
+    python -m scripts.manage_medicines build-catalogue
+    python -m scripts.manage_medicines validate-catalogue
 
 The default JSON file stays authoritative; SQLite is opt-in via
-``MEDICINE_REPO=sqlite`` (or config/medicines.yaml). This CLI only writes the
-SQLite database, never the source JSON file, unless ``export`` is used.
+``MEDICINE_REPO=sqlite`` (or config/medicines.yaml). Import/migrate write only
+the SQLite database. ``build-catalogue`` regenerates ``app/data/medicines.json``
+from the curated CSV and ``export``/``export-csv`` write snapshots elsewhere.
 """
 
 from __future__ import annotations
 
 import argparse
+import csv
 import os
 import sys
 from pathlib import Path
@@ -29,8 +34,18 @@ if str(ROOT) not in sys.path:
 
 from app.config import BACKEND_DIR, settings
 from app.services.medicines import SqlMedicineRepository, get_repository
-from app.services.medicines.loader import export_to_json, load_from_csv, load_from_json
+from app.services.medicines.loader import (
+    export_to_csv,
+    export_to_json,
+    load_from_csv,
+    load_from_json,
+)
 from app.services.medicines.validation import validate_records
+from scripts.build_medicine_catalogue import (
+    build_catalogue,
+    load_catalogue_csv,
+    validate_catalogue,
+)
 
 
 def _resolve(path: str | Path) -> Path:
@@ -38,10 +53,18 @@ def _resolve(path: str | Path) -> Path:
     return candidate if candidate.is_absolute() else BACKEND_DIR / candidate
 
 
+def _is_catalogue_csv(path: Path) -> bool:
+    with path.open(encoding="utf-8-sig", newline="") as handle:
+        header = next(csv.reader(handle), [])
+    return "brand_names" in {column.strip() for column in header}
+
+
 def _read_any(path: Path):
     suffix = path.suffix.lower()
     if suffix == ".csv":
-        return load_from_csv(path)
+        # The curated catalogue CSV carries brand_names/drug_class/source and
+        # needs the stricter builder validation; simple CSVs keep the old path.
+        return load_catalogue_csv(path) if _is_catalogue_csv(path) else load_from_csv(path)
     if suffix == ".json":
         return load_from_json(path)
     raise ValueError(f"Unsupported file type '{suffix}'; use .json or .csv.")
@@ -121,6 +144,37 @@ def command_export(args: argparse.Namespace) -> int:
     return 0
 
 
+def command_export_csv(args: argparse.Namespace) -> int:
+    target = _resolve(args.output)
+    medicines = get_repository().all()
+    export_to_csv(medicines, target)
+    print(f"exported {len(medicines)} record(s) to {target}")
+    return 0
+
+
+def command_build_catalogue(args: argparse.Namespace) -> int:
+    source = _resolve(args.source or "data/catalogue_source/medicines.csv")
+    output = _resolve(args.output or str(settings.medicine_db_path))
+    manifests = [_resolve(path) for path in args.manifest] if args.manifest else None
+    report = _resolve(args.mapping_report) if args.mapping_report else None
+    build_catalogue(
+        source,
+        output,
+        manifests=manifests,
+        mapping_report=report,
+        check=args.check,
+    )
+    return 0
+
+
+def command_validate_catalogue(args: argparse.Namespace) -> int:
+    path = _resolve(args.file or "data/catalogue_source/medicines.csv")
+    medicines = load_catalogue_csv(path)
+    validate_catalogue(medicines)
+    print(f"OK: {len(medicines)} valid catalogue record(s) in {path}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description=__doc__,
@@ -151,6 +205,30 @@ def build_parser() -> argparse.ArgumentParser:
     exporter = subparsers.add_parser("export", help="Export the active repository to JSON")
     exporter.add_argument("output")
     exporter.set_defaults(func=command_export)
+
+    csv_exporter = subparsers.add_parser(
+        "export-csv", help="Export the active repository to CSV"
+    )
+    csv_exporter.add_argument("output")
+    csv_exporter.set_defaults(func=command_export_csv)
+
+    builder = subparsers.add_parser(
+        "build-catalogue",
+        help="Build app/data/medicines.json from the curated catalogue CSV",
+    )
+    builder.add_argument("--source")
+    builder.add_argument("--output")
+    builder.add_argument("--manifest", action="append")
+    builder.add_argument("--mapping-report")
+    builder.add_argument("--check", action="store_true")
+    builder.set_defaults(func=command_build_catalogue)
+
+    catalogue_validator = subparsers.add_parser(
+        "validate-catalogue",
+        help="Validate the curated catalogue CSV (default: data/catalogue_source/medicines.csv)",
+    )
+    catalogue_validator.add_argument("file", nargs="?")
+    catalogue_validator.set_defaults(func=command_validate_catalogue)
 
     return parser
 

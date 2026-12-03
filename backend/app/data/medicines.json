@@ -1,11 +1,23 @@
 [
   {
-    "id": "amoxicillin-500",
-    "name": "Amoxicillin",
-    "generic_name": "Amoxicillin",
+    "id": "paracetamol-500",
+    "name": "Paracetamol",
+    "generic_name": "Paracetamol",
     "strength": "500 mg",
-    "form": "capsule",
-    "aliases": ["amoxil", "amoxicillin"]
+    "form": "tablet",
+    "aliases": [
+      "Crocin",
+      "Calpol",
+      "Dolo",
+      "Napa",
+      "Metacin",
+      "acetaminophen",
+      "paracetmol",
+      "napa one"
+    ],
+    "drug_class": "Analgesic/antipyretic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
   },
   {
     "id": "paracetamol-650",
@@ -13,15 +25,32 @@
     "generic_name": "Paracetamol",
     "strength": "650 mg",
     "form": "tablet",
-    "aliases": ["acetaminophen", "calpol", "paracetamol"]
+    "aliases": [
+      "Crocin",
+      "Calpol",
+      "Dolo",
+      "Napa",
+      "acetaminophen",
+      "paracetmol"
+    ],
+    "drug_class": "Analgesic/antipyretic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
   },
   {
-    "id": "cetirizine-10",
-    "name": "Cetirizine",
-    "generic_name": "Cetirizine",
-    "strength": "10 mg",
-    "form": "tablet",
-    "aliases": ["cetirizine", "zyrtec"]
+    "id": "paracetamol-125-5-ml",
+    "name": "Paracetamol",
+    "generic_name": "Paracetamol",
+    "strength": "125 mg/5 ml",
+    "form": "syrup",
+    "aliases": [
+      "Calpol",
+      "Crocin",
+      "acetaminophen"
+    ],
+    "drug_class": "Analgesic/antipyretic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
   },
   {
     "id": "ibuprofen-400",
@@ -29,7 +58,518 @@
     "generic_name": "Ibuprofen",
     "strength": "400 mg",
     "form": "tablet",
-    "aliases": ["advil", "brufen", "ibuprofen"]
+    "aliases": [
+      "Brufen",
+      "Advil",
+      "ibuprofen"
+    ],
+    "drug_class": "NSAID",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "ibuprofen-200",
+    "name": "Ibuprofen",
+    "generic_name": "Ibuprofen",
+    "strength": "200 mg",
+    "form": "tablet",
+    "aliases": [
+      "Brufen",
+      "Advil",
+      "ibuprofen"
+    ],
+    "drug_class": "NSAID",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "ibuprofen-100-5-ml",
+    "name": "Ibuprofen",
+    "generic_name": "Ibuprofen",
+    "strength": "100 mg/5 ml",
+    "form": "syrup",
+    "aliases": [
+      "Brufen",
+      "ibuprofen"
+    ],
+    "drug_class": "NSAID",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "diclofenac-50",
+    "name": "Diclofenac",
+    "generic_name": "Diclofenac",
+    "strength": "50 mg",
+    "form": "tablet",
+    "aliases": [
+      "Voveran",
+      "Voltaren",
+      "Voltalin",
+      "diclofenac sodium"
+    ],
+    "drug_class": "NSAID",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "diclofenac-75-3-ml",
+    "name": "Diclofenac",
+    "generic_name": "Diclofenac",
+    "strength": "75 mg/3 ml",
+    "form": "injection",
+    "aliases": [
+      "Voveran",
+      "Voltaren",
+      "diclofenac sodium"
+    ],
+    "drug_class": "NSAID",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "aceclofenac-100",
+    "name": "Aceclofenac",
+    "generic_name": "Aceclofenac",
+    "strength": "100 mg",
+    "form": "tablet",
+    "aliases": [
+      "Zerodol",
+      "Hifenac",
+      "aceclofenac"
+    ],
+    "drug_class": "NSAID",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "ketorolac-10",
+    "name": "Ketorolac",
+    "generic_name": "Ketorolac",
+    "strength": "10 mg",
+    "form": "tablet",
+    "aliases": [
+      "Rolac",
+      "Ketanov",
+      "ketorolac tromethamine"
+    ],
+    "drug_class": "NSAID",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "ketorolac-30-ml",
+    "name": "Ketorolac",
+    "generic_name": "Ketorolac",
+    "strength": "30 mg/ml",
+    "form": "injection",
+    "aliases": [
+      "Rolac",
+      "Ketanov",
+      "ketorolac tromethamine"
+    ],
+    "drug_class": "NSAID",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "naproxen-500",
+    "name": "Naproxen",
+    "generic_name": "Naproxen",
+    "strength": "500 mg",
+    "form": "tablet",
+    "aliases": [
+      "Naprosyn",
+      "Naprox"
+    ],
+    "drug_class": "NSAID",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "aspirin-75",
+    "name": "Aspirin",
+    "generic_name": "Aspirin",
+    "strength": "75 mg",
+    "form": "tablet",
+    "aliases": [
+      "Ecosprin",
+      "Disprin",
+      "acetylsalicylic acid"
+    ],
+    "drug_class": "Antiplatelet/NSAID",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "aspirin-150",
+    "name": "Aspirin",
+    "generic_name": "Aspirin",
+    "strength": "150 mg",
+    "form": "tablet",
+    "aliases": [
+      "Ecosprin",
+      "Disprin",
+      "acetylsalicylic acid"
+    ],
+    "drug_class": "Antiplatelet/NSAID",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "etoricoxib-90",
+    "name": "Etoricoxib",
+    "generic_name": "Etoricoxib",
+    "strength": "90 mg",
+    "form": "tablet",
+    "aliases": [
+      "Nucoxia",
+      "Etorix"
+    ],
+    "drug_class": "NSAID",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "etoricoxib-60",
+    "name": "Etoricoxib",
+    "generic_name": "Etoricoxib",
+    "strength": "60 mg",
+    "form": "tablet",
+    "aliases": [
+      "Nucoxia",
+      "Etorix"
+    ],
+    "drug_class": "NSAID",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "tramadol-50",
+    "name": "Tramadol",
+    "generic_name": "Tramadol",
+    "strength": "50 mg",
+    "form": "capsule",
+    "aliases": [
+      "Ultram",
+      "Tramal",
+      "tramadol hydrochloride"
+    ],
+    "drug_class": "Opioid analgesic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "tramadol-paracetamol-37-5-325",
+    "name": "Tramadol + Paracetamol",
+    "generic_name": "Tramadol + Paracetamol",
+    "strength": "37.5 mg/325 mg",
+    "form": "tablet",
+    "aliases": [
+      "Ultracet",
+      "tramadol paracetamol"
+    ],
+    "drug_class": "Opioid analgesic combination",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "mefenamic-acid-250",
+    "name": "Mefenamic acid",
+    "generic_name": "Mefenamic acid",
+    "strength": "250 mg",
+    "form": "tablet",
+    "aliases": [
+      "Meftal",
+      "Ponstan",
+      "mefenamic"
+    ],
+    "drug_class": "NSAID",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "mefenamic-acid-500",
+    "name": "Mefenamic acid",
+    "generic_name": "Mefenamic acid",
+    "strength": "500 mg",
+    "form": "tablet",
+    "aliases": [
+      "Meftal",
+      "Ponstan",
+      "mefenamic"
+    ],
+    "drug_class": "NSAID",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "piroxicam-20",
+    "name": "Piroxicam",
+    "generic_name": "Piroxicam",
+    "strength": "20 mg",
+    "form": "capsule",
+    "aliases": [
+      "Feldene",
+      "piroxicam"
+    ],
+    "drug_class": "NSAID",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "indomethacin-25",
+    "name": "Indomethacin",
+    "generic_name": "Indomethacin",
+    "strength": "25 mg",
+    "form": "capsule",
+    "aliases": [
+      "Indocid",
+      "indometacin"
+    ],
+    "drug_class": "NSAID",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "celecoxib-200",
+    "name": "Celecoxib",
+    "generic_name": "Celecoxib",
+    "strength": "200 mg",
+    "form": "capsule",
+    "aliases": [
+      "Celebrex",
+      "celecoxib"
+    ],
+    "drug_class": "NSAID",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "pregabalin-75",
+    "name": "Pregabalin",
+    "generic_name": "Pregabalin",
+    "strength": "75 mg",
+    "form": "capsule",
+    "aliases": [
+      "Lyrica",
+      "Pregeb",
+      "pregabalin"
+    ],
+    "drug_class": "Neuropathic analgesic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "gabapentin-300",
+    "name": "Gabapentin",
+    "generic_name": "Gabapentin",
+    "strength": "300 mg",
+    "form": "capsule",
+    "aliases": [
+      "Neurontin",
+      "Gabapin",
+      "gabapentin"
+    ],
+    "drug_class": "Neuropathic analgesic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "amitriptyline-10",
+    "name": "Amitriptyline",
+    "generic_name": "Amitriptyline",
+    "strength": "10 mg",
+    "form": "tablet",
+    "aliases": [
+      "Tryptomer",
+      "Amitip",
+      "Tryptin"
+    ],
+    "drug_class": "Tricyclic antidepressant",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "amitriptyline-25",
+    "name": "Amitriptyline",
+    "generic_name": "Amitriptyline",
+    "strength": "25 mg",
+    "form": "tablet",
+    "aliases": [
+      "Tryptomer",
+      "amitriptyline"
+    ],
+    "drug_class": "Tricyclic antidepressant",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "sumatriptan-50",
+    "name": "Sumatriptan",
+    "generic_name": "Sumatriptan",
+    "strength": "50 mg",
+    "form": "tablet",
+    "aliases": [
+      "Imitrex",
+      "Suminat",
+      "sumatriptan"
+    ],
+    "drug_class": "Antimigraine",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "amoxicillin-500",
+    "name": "Amoxicillin",
+    "generic_name": "Amoxicillin",
+    "strength": "500 mg",
+    "form": "capsule",
+    "aliases": [
+      "Amoxil",
+      "Mox",
+      "amoxicillin"
+    ],
+    "min_score": 0.85,
+    "drug_class": "Penicillin antibiotic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "amoxicillin-250",
+    "name": "Amoxicillin",
+    "generic_name": "Amoxicillin",
+    "strength": "250 mg",
+    "form": "capsule",
+    "aliases": [
+      "Amoxil",
+      "Mox"
+    ],
+    "min_score": 0.85,
+    "drug_class": "Penicillin antibiotic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "amoxicillin-125-5-ml",
+    "name": "Amoxicillin",
+    "generic_name": "Amoxicillin",
+    "strength": "125 mg/5 ml",
+    "form": "syrup",
+    "aliases": [
+      "Amoxil"
+    ],
+    "min_score": 0.85,
+    "drug_class": "Penicillin antibiotic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "amoxicillin-clavulanic-acid-625",
+    "name": "Amoxicillin + Clavulanic acid",
+    "generic_name": "Amoxicillin + Clavulanic acid",
+    "strength": "625 mg",
+    "form": "tablet",
+    "aliases": [
+      "Augmentin",
+      "Clavam",
+      "Clavutil",
+      "Roclav",
+      "co-amoxiclav"
+    ],
+    "drug_class": "Penicillin antibiotic combination",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "amoxicillin-clavulanic-acid-1000",
+    "name": "Amoxicillin + Clavulanic acid",
+    "generic_name": "Amoxicillin + Clavulanic acid",
+    "strength": "1000 mg",
+    "form": "tablet",
+    "aliases": [
+      "Augmentin",
+      "Clavam",
+      "co-amoxiclav"
+    ],
+    "drug_class": "Penicillin antibiotic combination",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "amoxicillin-clavulanic-acid-228-5-ml",
+    "name": "Amoxicillin + Clavulanic acid",
+    "generic_name": "Amoxicillin + Clavulanic acid",
+    "strength": "228 mg/5 ml",
+    "form": "syrup",
+    "aliases": [
+      "Augmentin",
+      "Clavam",
+      "co-amoxiclav"
+    ],
+    "drug_class": "Penicillin antibiotic combination",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "ampicillin-500",
+    "name": "Ampicillin",
+    "generic_name": "Ampicillin",
+    "strength": "500 mg",
+    "form": "capsule",
+    "aliases": [
+      "Ampilin",
+      "ampicillin"
+    ],
+    "min_score": 0.85,
+    "drug_class": "Penicillin antibiotic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "ampicillin-1-g",
+    "name": "Ampicillin",
+    "generic_name": "Ampicillin",
+    "strength": "1 g",
+    "form": "injection",
+    "aliases": [
+      "Ampilin",
+      "ampicillin"
+    ],
+    "min_score": 0.85,
+    "drug_class": "Penicillin antibiotic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "cloxacillin-500",
+    "name": "Cloxacillin",
+    "generic_name": "Cloxacillin",
+    "strength": "500 mg",
+    "form": "capsule",
+    "aliases": [
+      "Orbenin",
+      "Cloxapen",
+      "cloxacillin"
+    ],
+    "drug_class": "Penicillin antibiotic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "flucloxacillin-500",
+    "name": "Flucloxacillin",
+    "generic_name": "Flucloxacillin",
+    "strength": "500 mg",
+    "form": "capsule",
+    "aliases": [
+      "Floxapen",
+      "Fluclox",
+      "flux"
+    ],
+    "drug_class": "Penicillin antibiotic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
   },
   {
     "id": "azithromycin-500",
@@ -37,7 +577,953 @@
     "generic_name": "Azithromycin",
     "strength": "500 mg",
     "form": "tablet",
-    "aliases": ["azithro", "azithromycin", "zithromax"]
+    "aliases": [
+      "Azee",
+      "Zithromax",
+      "Zimax",
+      "azithro"
+    ],
+    "drug_class": "Macrolide antibiotic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "azithromycin-250",
+    "name": "Azithromycin",
+    "generic_name": "Azithromycin",
+    "strength": "250 mg",
+    "form": "tablet",
+    "aliases": [
+      "Azee",
+      "Zithromax",
+      "azithro"
+    ],
+    "drug_class": "Macrolide antibiotic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "azithromycin-200-5-ml",
+    "name": "Azithromycin",
+    "generic_name": "Azithromycin",
+    "strength": "200 mg/5 ml",
+    "form": "syrup",
+    "aliases": [
+      "Azee",
+      "azithro"
+    ],
+    "drug_class": "Macrolide antibiotic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "clarithromycin-500",
+    "name": "Clarithromycin",
+    "generic_name": "Clarithromycin",
+    "strength": "500 mg",
+    "form": "tablet",
+    "aliases": [
+      "Klaricid",
+      "Claribid",
+      "clarithromycin"
+    ],
+    "drug_class": "Macrolide antibiotic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "erythromycin-500",
+    "name": "Erythromycin",
+    "generic_name": "Erythromycin",
+    "strength": "500 mg",
+    "form": "tablet",
+    "aliases": [
+      "Erythrocin",
+      "erythromycin"
+    ],
+    "drug_class": "Macrolide antibiotic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "cefixime-200",
+    "name": "Cefixime",
+    "generic_name": "Cefixime",
+    "strength": "200 mg",
+    "form": "tablet",
+    "aliases": [
+      "Taxim-O",
+      "Zifi",
+      "cefixime"
+    ],
+    "drug_class": "Cephalosporin antibiotic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "cefixime-100-5-ml",
+    "name": "Cefixime",
+    "generic_name": "Cefixime",
+    "strength": "100 mg/5 ml",
+    "form": "syrup",
+    "aliases": [
+      "Zifi",
+      "cefixime"
+    ],
+    "drug_class": "Cephalosporin antibiotic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "ceftriaxone-1-g",
+    "name": "Ceftriaxone",
+    "generic_name": "Ceftriaxone",
+    "strength": "1 g",
+    "form": "injection",
+    "aliases": [
+      "Rocephin",
+      "Intacef",
+      "ceftriaxone"
+    ],
+    "drug_class": "Cephalosporin antibiotic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "ceftriaxone-500",
+    "name": "Ceftriaxone",
+    "generic_name": "Ceftriaxone",
+    "strength": "500 mg",
+    "form": "injection",
+    "aliases": [
+      "Rocephin",
+      "Intacef",
+      "ceftriaxone"
+    ],
+    "drug_class": "Cephalosporin antibiotic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "cefotaxime-1-g",
+    "name": "Cefotaxime",
+    "generic_name": "Cefotaxime",
+    "strength": "1 g",
+    "form": "injection",
+    "aliases": [
+      "Taxim",
+      "cefotaxime"
+    ],
+    "drug_class": "Cephalosporin antibiotic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "cefuroxime-500",
+    "name": "Cefuroxime",
+    "generic_name": "Cefuroxime",
+    "strength": "500 mg",
+    "form": "tablet",
+    "aliases": [
+      "Ceftin",
+      "Zinnat",
+      "cefuroxime"
+    ],
+    "drug_class": "Cephalosporin antibiotic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "cefuroxime-750",
+    "name": "Cefuroxime",
+    "generic_name": "Cefuroxime",
+    "strength": "750 mg",
+    "form": "injection",
+    "aliases": [
+      "Zinnat",
+      "cefuroxime"
+    ],
+    "drug_class": "Cephalosporin antibiotic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "cefpodoxime-200",
+    "name": "Cefpodoxime",
+    "generic_name": "Cefpodoxime",
+    "strength": "200 mg",
+    "form": "tablet",
+    "aliases": [
+      "Cepodem",
+      "cefpodoxime"
+    ],
+    "drug_class": "Cephalosporin antibiotic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "cefadroxil-500",
+    "name": "Cefadroxil",
+    "generic_name": "Cefadroxil",
+    "strength": "500 mg",
+    "form": "capsule",
+    "aliases": [
+      "Droxyl",
+      "cefadroxil"
+    ],
+    "drug_class": "Cephalosporin antibiotic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "cephalexin-500",
+    "name": "Cephalexin",
+    "generic_name": "Cephalexin",
+    "strength": "500 mg",
+    "form": "capsule",
+    "aliases": [
+      "Keflex",
+      "cephalexin"
+    ],
+    "drug_class": "Cephalosporin antibiotic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "ciprofloxacin-500",
+    "name": "Ciprofloxacin",
+    "generic_name": "Ciprofloxacin",
+    "strength": "500 mg",
+    "form": "tablet",
+    "aliases": [
+      "Cipro",
+      "Ciplox"
+    ],
+    "drug_class": "Fluoroquinolone antibiotic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "ciprofloxacin-200-100-ml",
+    "name": "Ciprofloxacin",
+    "generic_name": "Ciprofloxacin",
+    "strength": "200 mg/100 ml",
+    "form": "infusion",
+    "aliases": [
+      "Ciplox",
+      "cipro"
+    ],
+    "drug_class": "Fluoroquinolone antibiotic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "levofloxacin-500",
+    "name": "Levofloxacin",
+    "generic_name": "Levofloxacin",
+    "strength": "500 mg",
+    "form": "tablet",
+    "aliases": [
+      "Levaquin",
+      "Levoday",
+      "levofloxacin"
+    ],
+    "drug_class": "Fluoroquinolone antibiotic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "ofloxacin-200",
+    "name": "Ofloxacin",
+    "generic_name": "Ofloxacin",
+    "strength": "200 mg",
+    "form": "tablet",
+    "aliases": [
+      "Oflox",
+      "Zanocin",
+      "ofloxacin"
+    ],
+    "min_score": 0.85,
+    "drug_class": "Fluoroquinolone antibiotic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "ofloxacin-ornidazole-500",
+    "name": "Ofloxacin + Ornidazole",
+    "generic_name": "Ofloxacin + Ornidazole",
+    "strength": "500 mg",
+    "form": "tablet",
+    "aliases": [
+      "O2",
+      "Zanocin-O",
+      "ofloxacin ornidazole"
+    ],
+    "drug_class": "Fluoroquinolone antibiotic combination",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "norfloxacin-400",
+    "name": "Norfloxacin",
+    "generic_name": "Norfloxacin",
+    "strength": "400 mg",
+    "form": "tablet",
+    "aliases": [
+      "Norflox",
+      "norfloxacin"
+    ],
+    "min_score": 0.85,
+    "drug_class": "Fluoroquinolone antibiotic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "doxycycline-100",
+    "name": "Doxycycline",
+    "generic_name": "Doxycycline",
+    "strength": "100 mg",
+    "form": "capsule",
+    "aliases": [
+      "Vibramycin",
+      "Doxt",
+      "doxycycline"
+    ],
+    "drug_class": "Tetracycline antibiotic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "tetracycline-500",
+    "name": "Tetracycline",
+    "generic_name": "Tetracycline",
+    "strength": "500 mg",
+    "form": "capsule",
+    "aliases": [
+      "Terramycin",
+      "tetracycline"
+    ],
+    "drug_class": "Tetracycline antibiotic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "metronidazole-400",
+    "name": "Metronidazole",
+    "generic_name": "Metronidazole",
+    "strength": "400 mg",
+    "form": "tablet",
+    "aliases": [
+      "Flagyl",
+      "Metrogyl",
+      "Metro",
+      "metronidazole"
+    ],
+    "drug_class": "Nitroimidazole antibiotic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "metronidazole-500-100-ml",
+    "name": "Metronidazole",
+    "generic_name": "Metronidazole",
+    "strength": "500 mg/100 ml",
+    "form": "infusion",
+    "aliases": [
+      "Metrogyl",
+      "metro"
+    ],
+    "drug_class": "Nitroimidazole antibiotic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "metronidazole-200-5-ml",
+    "name": "Metronidazole",
+    "generic_name": "Metronidazole",
+    "strength": "200 mg/5 ml",
+    "form": "syrup",
+    "aliases": [
+      "Metrogyl",
+      "metro"
+    ],
+    "drug_class": "Nitroimidazole antibiotic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "tinidazole-500",
+    "name": "Tinidazole",
+    "generic_name": "Tinidazole",
+    "strength": "500 mg",
+    "form": "tablet",
+    "aliases": [
+      "Fasigyn",
+      "tinidazole"
+    ],
+    "min_score": 0.85,
+    "drug_class": "Nitroimidazole antibiotic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "ornidazole-500",
+    "name": "Ornidazole",
+    "generic_name": "Ornidazole",
+    "strength": "500 mg",
+    "form": "tablet",
+    "aliases": [
+      "Oridazole",
+      "ornidazole"
+    ],
+    "min_score": 0.85,
+    "drug_class": "Nitroimidazole antibiotic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "clindamycin-300",
+    "name": "Clindamycin",
+    "generic_name": "Clindamycin",
+    "strength": "300 mg",
+    "form": "capsule",
+    "aliases": [
+      "Dalacin",
+      "clindamycin"
+    ],
+    "drug_class": "Lincosamide antibiotic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "clindamycin-600-4-ml",
+    "name": "Clindamycin",
+    "generic_name": "Clindamycin",
+    "strength": "600 mg/4 ml",
+    "form": "injection",
+    "aliases": [
+      "Dalacin",
+      "clindamycin"
+    ],
+    "drug_class": "Lincosamide antibiotic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "gentamicin-80-2-ml",
+    "name": "Gentamicin",
+    "generic_name": "Gentamicin",
+    "strength": "80 mg/2 ml",
+    "form": "injection",
+    "aliases": [
+      "Genticyn",
+      "gentamicin"
+    ],
+    "drug_class": "Aminoglycoside antibiotic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "amikacin-500-2-ml",
+    "name": "Amikacin",
+    "generic_name": "Amikacin",
+    "strength": "500 mg/2 ml",
+    "form": "injection",
+    "aliases": [
+      "Mikacin",
+      "Kacin"
+    ],
+    "drug_class": "Aminoglycoside antibiotic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "meropenem-1-g",
+    "name": "Meropenem",
+    "generic_name": "Meropenem",
+    "strength": "1 g",
+    "form": "injection",
+    "aliases": [
+      "Meronem",
+      "meropenem"
+    ],
+    "drug_class": "Carbapenem antibiotic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "imipenem-cilastatin-500",
+    "name": "Imipenem + Cilastatin",
+    "generic_name": "Imipenem + Cilastatin",
+    "strength": "500 mg",
+    "form": "injection",
+    "aliases": [
+      "Primaxin",
+      "imipenem cilastatin"
+    ],
+    "drug_class": "Carbapenem antibiotic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "vancomycin-500",
+    "name": "Vancomycin",
+    "generic_name": "Vancomycin",
+    "strength": "500 mg",
+    "form": "injection",
+    "aliases": [
+      "Vancocin",
+      "vancomycin"
+    ],
+    "drug_class": "Glycopeptide antibiotic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "linezolid-600",
+    "name": "Linezolid",
+    "generic_name": "Linezolid",
+    "strength": "600 mg",
+    "form": "tablet",
+    "aliases": [
+      "Zyvox",
+      "Linospan",
+      "linezolid"
+    ],
+    "drug_class": "Oxazolidinone antibiotic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "rifampicin-600",
+    "name": "Rifampicin",
+    "generic_name": "Rifampicin",
+    "strength": "600 mg",
+    "form": "capsule",
+    "aliases": [
+      "Rifadin",
+      "rifampin"
+    ],
+    "drug_class": "Antitubercular",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "rifampicin-isoniazid-pyrazinamide-ethambutol-150-75-400-275",
+    "name": "Rifampicin + Isoniazid + Pyrazinamide + Ethambutol",
+    "generic_name": "Rifampicin + Isoniazid + Pyrazinamide + Ethambutol",
+    "strength": "150 mg/75 mg/400 mg/275 mg",
+    "form": "tablet",
+    "aliases": [
+      "AKT-4",
+      "Forecox",
+      "akt4",
+      "rifampicin isoniazid pyrazinamide ethambutol"
+    ],
+    "drug_class": "Antitubercular combination",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "isoniazid-300",
+    "name": "Isoniazid",
+    "generic_name": "Isoniazid",
+    "strength": "300 mg",
+    "form": "tablet",
+    "aliases": [
+      "Isonex",
+      "isoniazid"
+    ],
+    "drug_class": "Antitubercular",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "pyrazinamide-750",
+    "name": "Pyrazinamide",
+    "generic_name": "Pyrazinamide",
+    "strength": "750 mg",
+    "form": "tablet",
+    "aliases": [
+      "Pyrazinamide"
+    ],
+    "drug_class": "Antitubercular",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "ethambutol-800",
+    "name": "Ethambutol",
+    "generic_name": "Ethambutol",
+    "strength": "800 mg",
+    "form": "tablet",
+    "aliases": [
+      "Combutol",
+      "ethambutol"
+    ],
+    "drug_class": "Antitubercular",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "nitrofurantoin-100",
+    "name": "Nitrofurantoin",
+    "generic_name": "Nitrofurantoin",
+    "strength": "100 mg",
+    "form": "capsule",
+    "aliases": [
+      "Macrobid",
+      "nitrofurantoin"
+    ],
+    "drug_class": "Urinary antibiotic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "fosfomycin-3-g",
+    "name": "Fosfomycin",
+    "generic_name": "Fosfomycin",
+    "strength": "3 g",
+    "form": "sachet",
+    "aliases": [
+      "Monurol",
+      "fosfomycin"
+    ],
+    "drug_class": "Urinary antibiotic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "colistin-2-million-iu",
+    "name": "Colistin",
+    "generic_name": "Colistin",
+    "strength": "2 million IU",
+    "form": "injection",
+    "aliases": [
+      "Colistin",
+      "colistimethate"
+    ],
+    "drug_class": "Polymyxin antibiotic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "polymyxin-b-500000-iu",
+    "name": "Polymyxin B",
+    "generic_name": "Polymyxin B",
+    "strength": "500000 IU",
+    "form": "injection",
+    "aliases": [
+      "Polymyxin B"
+    ],
+    "drug_class": "Polymyxin antibiotic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "chloramphenicol-500",
+    "name": "Chloramphenicol",
+    "generic_name": "Chloramphenicol",
+    "strength": "500 mg",
+    "form": "capsule",
+    "aliases": [
+      "Chloromycetin",
+      "chloramphenicol"
+    ],
+    "drug_class": "Broad-spectrum antibiotic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "cotrimoxazole-480",
+    "name": "Cotrimoxazole",
+    "generic_name": "Cotrimoxazole",
+    "strength": "480 mg",
+    "form": "tablet",
+    "aliases": [
+      "Septran",
+      "Bactrim",
+      "sulfamethoxazole trimethoprim",
+      "co-trimoxazole"
+    ],
+    "drug_class": "Sulfonamide antibiotic combination",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "cotrimoxazole-960",
+    "name": "Cotrimoxazole",
+    "generic_name": "Cotrimoxazole",
+    "strength": "960 mg",
+    "form": "tablet",
+    "aliases": [
+      "Septran",
+      "Bactrim",
+      "co-trimoxazole"
+    ],
+    "drug_class": "Sulfonamide antibiotic combination",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "fluconazole-150",
+    "name": "Fluconazole",
+    "generic_name": "Fluconazole",
+    "strength": "150 mg",
+    "form": "capsule",
+    "aliases": [
+      "Forcan",
+      "Flugal",
+      "Diflucan"
+    ],
+    "drug_class": "Antifungal",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "fluconazole-200",
+    "name": "Fluconazole",
+    "generic_name": "Fluconazole",
+    "strength": "200 mg",
+    "form": "tablet",
+    "aliases": [
+      "Forcan",
+      "fluconazole"
+    ],
+    "drug_class": "Antifungal",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "itraconazole-100",
+    "name": "Itraconazole",
+    "generic_name": "Itraconazole",
+    "strength": "100 mg",
+    "form": "capsule",
+    "aliases": [
+      "Itrasys",
+      "Sporanox",
+      "itraconazole"
+    ],
+    "drug_class": "Antifungal",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "ketoconazole-200",
+    "name": "Ketoconazole",
+    "generic_name": "Ketoconazole",
+    "strength": "200 mg",
+    "form": "tablet",
+    "aliases": [
+      "Nizoral",
+      "ketoconazole"
+    ],
+    "drug_class": "Antifungal",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "amphotericin-b-50",
+    "name": "Amphotericin B",
+    "generic_name": "Amphotericin B",
+    "strength": "50 mg",
+    "form": "injection",
+    "aliases": [
+      "Fungizone",
+      "amphotericin b"
+    ],
+    "drug_class": "Antifungal",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "acyclovir-400",
+    "name": "Acyclovir",
+    "generic_name": "Acyclovir",
+    "strength": "400 mg",
+    "form": "tablet",
+    "aliases": [
+      "Zovirax",
+      "Acivir",
+      "acyclovir"
+    ],
+    "drug_class": "Antiviral",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "acyclovir-800",
+    "name": "Acyclovir",
+    "generic_name": "Acyclovir",
+    "strength": "800 mg",
+    "form": "tablet",
+    "aliases": [
+      "Zovirax",
+      "Acivir",
+      "acyclovir"
+    ],
+    "drug_class": "Antiviral",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "valacyclovir-500",
+    "name": "Valacyclovir",
+    "generic_name": "Valacyclovir",
+    "strength": "500 mg",
+    "form": "tablet",
+    "aliases": [
+      "Valtrex",
+      "Valcivir",
+      "valaciclovir"
+    ],
+    "drug_class": "Antiviral",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "oseltamivir-75",
+    "name": "Oseltamivir",
+    "generic_name": "Oseltamivir",
+    "strength": "75 mg",
+    "form": "capsule",
+    "aliases": [
+      "Tamiflu",
+      "oseltamivir"
+    ],
+    "drug_class": "Antiviral",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "terbinafine-250",
+    "name": "Terbinafine",
+    "generic_name": "Terbinafine",
+    "strength": "250 mg",
+    "form": "tablet",
+    "aliases": [
+      "Lamisil",
+      "terbinafine"
+    ],
+    "drug_class": "Antifungal",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "albendazole-400",
+    "name": "Albendazole",
+    "generic_name": "Albendazole",
+    "strength": "400 mg",
+    "form": "tablet",
+    "aliases": [
+      "Zentel",
+      "Albenza",
+      "albendazole"
+    ],
+    "min_score": 0.85,
+    "drug_class": "Anthelmintic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "mebendazole-100",
+    "name": "Mebendazole",
+    "generic_name": "Mebendazole",
+    "strength": "100 mg",
+    "form": "tablet",
+    "aliases": [
+      "Vermox",
+      "mebendazole"
+    ],
+    "min_score": 0.85,
+    "drug_class": "Anthelmintic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "praziquantel-600",
+    "name": "Praziquantel",
+    "generic_name": "Praziquantel",
+    "strength": "600 mg",
+    "form": "tablet",
+    "aliases": [
+      "Biltricide",
+      "praziquantel"
+    ],
+    "drug_class": "Anthelmintic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "ivermectin-12",
+    "name": "Ivermectin",
+    "generic_name": "Ivermectin",
+    "strength": "12 mg",
+    "form": "tablet",
+    "aliases": [
+      "Stromectol",
+      "ivermectin"
+    ],
+    "drug_class": "Antiparasitic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "chloroquine-250",
+    "name": "Chloroquine",
+    "generic_name": "Chloroquine",
+    "strength": "250 mg",
+    "form": "tablet",
+    "aliases": [
+      "Lariago",
+      "chloroquine"
+    ],
+    "drug_class": "Antimalarial",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "hydroxychloroquine-200",
+    "name": "Hydroxychloroquine",
+    "generic_name": "Hydroxychloroquine",
+    "strength": "200 mg",
+    "form": "tablet",
+    "aliases": [
+      "Plaquenil",
+      "HCQS"
+    ],
+    "drug_class": "Antimalarial/DMARD",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "artemether-lumefantrine-80-480",
+    "name": "Artemether + Lumefantrine",
+    "generic_name": "Artemether + Lumefantrine",
+    "strength": "80 mg/480 mg",
+    "form": "tablet",
+    "aliases": [
+      "Coartem",
+      "Lumether",
+      "artemether lumefantrine"
+    ],
+    "drug_class": "Antimalarial combination",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "primaquine-15",
+    "name": "Primaquine",
+    "generic_name": "Primaquine",
+    "strength": "15 mg",
+    "form": "tablet",
+    "aliases": [
+      "Primaquine"
+    ],
+    "drug_class": "Antimalarial",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
   },
   {
     "id": "omeprazole-20",
@@ -45,7 +1531,31 @@
     "generic_name": "Omeprazole",
     "strength": "20 mg",
     "form": "capsule",
-    "aliases": ["omeprazole", "prilosec"]
+    "aliases": [
+      "Omez",
+      "Prilosec",
+      "Omep",
+      "omeprazole"
+    ],
+    "min_score": 0.85,
+    "drug_class": "Proton pump inhibitor",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "omeprazole-40",
+    "name": "Omeprazole",
+    "generic_name": "Omeprazole",
+    "strength": "40 mg",
+    "form": "capsule",
+    "aliases": [
+      "Omez",
+      "omep"
+    ],
+    "min_score": 0.85,
+    "drug_class": "Proton pump inhibitor",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
   },
   {
     "id": "pantoprazole-40",
@@ -53,39 +1563,617 @@
     "generic_name": "Pantoprazole",
     "strength": "40 mg",
     "form": "tablet",
-    "aliases": ["pantoprazole", "protonix"]
+    "aliases": [
+      "Pan",
+      "Pantop",
+      "Pantoprazole",
+      "pantoprazol"
+    ],
+    "min_score": 0.85,
+    "drug_class": "Proton pump inhibitor",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
   },
   {
-    "id": "metformin-500",
-    "name": "Metformin",
-    "generic_name": "Metformin",
-    "strength": "500 mg",
+    "id": "pantoprazole-20",
+    "name": "Pantoprazole",
+    "generic_name": "Pantoprazole",
+    "strength": "20 mg",
     "form": "tablet",
-    "aliases": ["glucophage", "metformin"]
+    "aliases": [
+      "Pan",
+      "Pantop",
+      "pantoprazol"
+    ],
+    "min_score": 0.85,
+    "drug_class": "Proton pump inhibitor",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
   },
   {
-    "id": "atorvastatin-10",
-    "name": "Atorvastatin",
-    "generic_name": "Atorvastatin",
+    "id": "esomeprazole-20",
+    "name": "Esomeprazole",
+    "generic_name": "Esomeprazole",
+    "strength": "20 mg",
+    "form": "tablet",
+    "aliases": [
+      "Nexe",
+      "Nexum",
+      "Esmax",
+      "Esprazo",
+      "Maxpro",
+      "Sergel",
+      "nexe mups",
+      "nexum mups 20",
+      "emep"
+    ],
+    "min_score": 0.85,
+    "drug_class": "Proton pump inhibitor",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "esomeprazole-40",
+    "name": "Esomeprazole",
+    "generic_name": "Esomeprazole",
+    "strength": "40 mg",
+    "form": "tablet",
+    "aliases": [
+      "Nexe",
+      "Nexum",
+      "Esmax"
+    ],
+    "min_score": 0.85,
+    "drug_class": "Proton pump inhibitor",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "rabeprazole-20",
+    "name": "Rabeprazole",
+    "generic_name": "Rabeprazole",
+    "strength": "20 mg",
+    "form": "tablet",
+    "aliases": [
+      "Razo",
+      "Rabicip",
+      "rabeprazole"
+    ],
+    "drug_class": "Proton pump inhibitor",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "lansoprazole-30",
+    "name": "Lansoprazole",
+    "generic_name": "Lansoprazole",
+    "strength": "30 mg",
+    "form": "capsule",
+    "aliases": [
+      "Prevacid",
+      "Lanzol",
+      "lansoprazole"
+    ],
+    "min_score": 0.85,
+    "drug_class": "Proton pump inhibitor",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "ranitidine-150",
+    "name": "Ranitidine",
+    "generic_name": "Ranitidine",
+    "strength": "150 mg",
+    "form": "tablet",
+    "aliases": [
+      "Zantac",
+      "Rantac",
+      "ranitidine"
+    ],
+    "drug_class": "H2 receptor antagonist",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "ranitidine-300",
+    "name": "Ranitidine",
+    "generic_name": "Ranitidine",
+    "strength": "300 mg",
+    "form": "tablet",
+    "aliases": [
+      "Zantac",
+      "Rantac",
+      "ranitidine"
+    ],
+    "drug_class": "H2 receptor antagonist",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "famotidine-20",
+    "name": "Famotidine",
+    "generic_name": "Famotidine",
+    "strength": "20 mg",
+    "form": "tablet",
+    "aliases": [
+      "Pepcid",
+      "famotidine"
+    ],
+    "drug_class": "H2 receptor antagonist",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "sucralfate-1-g",
+    "name": "Sucralfate",
+    "generic_name": "Sucralfate",
+    "strength": "1 g",
+    "form": "tablet",
+    "aliases": [
+      "Sucrafil",
+      "sucralfate"
+    ],
+    "drug_class": "Gastroprotective",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "domperidone-10",
+    "name": "Domperidone",
+    "generic_name": "Domperidone",
     "strength": "10 mg",
     "form": "tablet",
-    "aliases": ["atorvastatin", "lipitor"]
+    "aliases": [
+      "Domstal",
+      "Omidon",
+      "Don-A",
+      "don a"
+    ],
+    "drug_class": "Prokinetic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
   },
   {
-    "id": "amlodipine-5",
-    "name": "Amlodipine",
-    "generic_name": "Amlodipine",
+    "id": "domperidone-30",
+    "name": "Domperidone",
+    "generic_name": "Domperidone",
+    "strength": "30 mg",
+    "form": "tablet",
+    "aliases": [
+      "Domstal",
+      "domperidone"
+    ],
+    "drug_class": "Prokinetic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "ondansetron-4",
+    "name": "Ondansetron",
+    "generic_name": "Ondansetron",
+    "strength": "4 mg",
+    "form": "tablet",
+    "aliases": [
+      "Zofran",
+      "Emeset",
+      "ondansetron"
+    ],
+    "drug_class": "Antiemetic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "ondansetron-8",
+    "name": "Ondansetron",
+    "generic_name": "Ondansetron",
+    "strength": "8 mg",
+    "form": "tablet",
+    "aliases": [
+      "Zofran",
+      "Emeset",
+      "ondansetron"
+    ],
+    "drug_class": "Antiemetic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "ondansetron-2-ml",
+    "name": "Ondansetron",
+    "generic_name": "Ondansetron",
+    "strength": "2 mg/ml",
+    "form": "injection",
+    "aliases": [
+      "Emeset",
+      "ondansetron"
+    ],
+    "drug_class": "Antiemetic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "palonosetron-0-25",
+    "name": "Palonosetron",
+    "generic_name": "Palonosetron",
+    "strength": "0.25 mg",
+    "form": "injection",
+    "aliases": [
+      "Paloxi",
+      "Aloxi"
+    ],
+    "drug_class": "Antiemetic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "granisetron-1",
+    "name": "Granisetron",
+    "generic_name": "Granisetron",
+    "strength": "1 mg",
+    "form": "tablet",
+    "aliases": [
+      "Kytril",
+      "granisetron"
+    ],
+    "drug_class": "Antiemetic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "metoclopramide-10",
+    "name": "Metoclopramide",
+    "generic_name": "Metoclopramide",
+    "strength": "10 mg",
+    "form": "tablet",
+    "aliases": [
+      "Perinorm",
+      "Reglan",
+      "metoclopramide"
+    ],
+    "drug_class": "Antiemetic/Prokinetic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "dicyclomine-20",
+    "name": "Dicyclomine",
+    "generic_name": "Dicyclomine",
+    "strength": "20 mg",
+    "form": "tablet",
+    "aliases": [
+      "Bentyl",
+      "dicyclomine"
+    ],
+    "drug_class": "Antispasmodic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "dicyclomine-paracetamol-20-500",
+    "name": "Dicyclomine + Paracetamol",
+    "generic_name": "Dicyclomine + Paracetamol",
+    "strength": "20 mg/500 mg",
+    "form": "tablet",
+    "aliases": [
+      "Cyclopam",
+      "dicyclomine paracetamol"
+    ],
+    "drug_class": "Antispasmodic combination",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "hyoscine-butylbromide-10",
+    "name": "Hyoscine butylbromide",
+    "generic_name": "Hyoscine butylbromide",
+    "strength": "10 mg",
+    "form": "tablet",
+    "aliases": [
+      "Buscopan",
+      "hyoscine"
+    ],
+    "drug_class": "Antispasmodic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "simethicone-40",
+    "name": "Simethicone",
+    "generic_name": "Simethicone",
+    "strength": "40 mg",
+    "form": "tablet",
+    "aliases": [
+      "Gas-X",
+      "Colicaid",
+      "simethicone"
+    ],
+    "drug_class": "Antiflatulent",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "lactulose-10-g-15-ml",
+    "name": "Lactulose",
+    "generic_name": "Lactulose",
+    "strength": "10 g/15 ml",
+    "form": "syrup",
+    "aliases": [
+      "Duphalac",
+      "Lactomore"
+    ],
+    "drug_class": "Osmotic laxative",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "bisacodyl-5",
+    "name": "Bisacodyl",
+    "generic_name": "Bisacodyl",
     "strength": "5 mg",
     "form": "tablet",
-    "aliases": ["amlodipine", "norvasc"]
+    "aliases": [
+      "Dulcolax",
+      "bisacodyl"
+    ],
+    "drug_class": "Stimulant laxative",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
   },
   {
-    "id": "salbutamol-100",
-    "name": "Salbutamol",
-    "generic_name": "Salbutamol",
-    "strength": "100 mcg",
-    "form": "inhaler",
-    "aliases": ["albuterol", "salbutamol", "ventolin"]
+    "id": "isabgol-5-g",
+    "name": "Isabgol",
+    "generic_name": "Isabgol",
+    "strength": "5 g",
+    "form": "powder",
+    "aliases": [
+      "Isabgol",
+      "psyllium husk"
+    ],
+    "drug_class": "Bulk-forming laxative",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "loperamide-2",
+    "name": "Loperamide",
+    "generic_name": "Loperamide",
+    "strength": "2 mg",
+    "form": "capsule",
+    "aliases": [
+      "Imodium",
+      "loperamide"
+    ],
+    "drug_class": "Antidiarrhoeal",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "racecadotril-100",
+    "name": "Racecadotril",
+    "generic_name": "Racecadotril",
+    "strength": "100 mg",
+    "form": "capsule",
+    "aliases": [
+      "Redotil",
+      "racecadotril"
+    ],
+    "drug_class": "Antidiarrhoeal",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "mesalazine-400",
+    "name": "Mesalazine",
+    "generic_name": "Mesalazine",
+    "strength": "400 mg",
+    "form": "tablet",
+    "aliases": [
+      "Mesacol",
+      "Pentasa",
+      "mesalamine"
+    ],
+    "drug_class": "Aminosalicylate",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "sulfasalazine-500",
+    "name": "Sulfasalazine",
+    "generic_name": "Sulfasalazine",
+    "strength": "500 mg",
+    "form": "tablet",
+    "aliases": [
+      "Saaz",
+      "sulfasalazine"
+    ],
+    "drug_class": "Aminosalicylate/DMARD",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "ursodeoxycholic-acid-300",
+    "name": "Ursodeoxycholic acid",
+    "generic_name": "Ursodeoxycholic acid",
+    "strength": "300 mg",
+    "form": "tablet",
+    "aliases": [
+      "Udiliv",
+      "ursodiol"
+    ],
+    "drug_class": "Bile acid",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "pancreatin-150",
+    "name": "Pancreatin",
+    "generic_name": "Pancreatin",
+    "strength": "150 mg",
+    "form": "capsule",
+    "aliases": [
+      "Creon",
+      "pancrelipase"
+    ],
+    "drug_class": "Pancreatic enzyme",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "silymarin-140",
+    "name": "Silymarin",
+    "generic_name": "Silymarin",
+    "strength": "140 mg",
+    "form": "tablet",
+    "aliases": [
+      "Legalon",
+      "Silybon",
+      "silymarin"
+    ],
+    "drug_class": "Hepatoprotective",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "ornithine-aspartate-5-g",
+    "name": "Ornithine + Aspartate",
+    "generic_name": "Ornithine + Aspartate",
+    "strength": "5 g",
+    "form": "sachet",
+    "aliases": [
+      "Hepamerz",
+      "ornithine aspartate"
+    ],
+    "drug_class": "Hepatoprotective",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "rifaximin-550",
+    "name": "Rifaximin",
+    "generic_name": "Rifaximin",
+    "strength": "550 mg",
+    "form": "tablet",
+    "aliases": [
+      "Rifagut",
+      "rifaximin"
+    ],
+    "drug_class": "Antibiotic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "lactobacillus-1-capsule",
+    "name": "Lactobacillus",
+    "generic_name": "Lactobacillus",
+    "strength": "1 capsule",
+    "form": "capsule",
+    "aliases": [
+      "Darolac",
+      "VSL#3",
+      "lactobacillus"
+    ],
+    "drug_class": "Probiotic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "saccharomyces-boulardii-250",
+    "name": "Saccharomyces boulardii",
+    "generic_name": "Saccharomyces boulardii",
+    "strength": "250 mg",
+    "form": "capsule",
+    "aliases": [
+      "Econorm",
+      "saccharomyces boulardii"
+    ],
+    "drug_class": "Probiotic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "itopride-50",
+    "name": "Itopride",
+    "generic_name": "Itopride",
+    "strength": "50 mg",
+    "form": "tablet",
+    "aliases": [
+      "Ganaton",
+      "itopride"
+    ],
+    "drug_class": "Prokinetic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "levosulpiride-25",
+    "name": "Levosulpiride",
+    "generic_name": "Levosulpiride",
+    "strength": "25 mg",
+    "form": "tablet",
+    "aliases": [
+      "Levosulp",
+      "levosulpiride"
+    ],
+    "drug_class": "Prokinetic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "rebamipide-100",
+    "name": "Rebamipide",
+    "generic_name": "Rebamipide",
+    "strength": "100 mg",
+    "form": "tablet",
+    "aliases": [
+      "Mucosta",
+      "rebamipide"
+    ],
+    "drug_class": "Gastroprotective",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "cetirizine-10",
+    "name": "Cetirizine",
+    "generic_name": "Cetirizine",
+    "strength": "10 mg",
+    "form": "tablet",
+    "aliases": [
+      "Zyrtec",
+      "Alcet"
+    ],
+    "drug_class": "Antihistamine",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "cetirizine-5-5-ml",
+    "name": "Cetirizine",
+    "generic_name": "Cetirizine",
+    "strength": "5 mg/5 ml",
+    "form": "syrup",
+    "aliases": [
+      "Zyrtec",
+      "Alcet"
+    ],
+    "drug_class": "Antihistamine",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "levocetirizine-5",
+    "name": "Levocetirizine",
+    "generic_name": "Levocetirizine",
+    "strength": "5 mg",
+    "form": "tablet",
+    "aliases": [
+      "Xyzal",
+      "Levocet",
+      "levocetirizine"
+    ],
+    "drug_class": "Antihistamine",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
   },
   {
     "id": "loratadine-10",
@@ -93,6 +2181,2903 @@
     "generic_name": "Loratadine",
     "strength": "10 mg",
     "form": "tablet",
-    "aliases": ["claritin", "loratadine"]
+    "aliases": [
+      "Claritin",
+      "loratadine"
+    ],
+    "drug_class": "Antihistamine",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "fexofenadine-120",
+    "name": "Fexofenadine",
+    "generic_name": "Fexofenadine",
+    "strength": "120 mg",
+    "form": "tablet",
+    "aliases": [
+      "Allegra",
+      "Fexo",
+      "Fenadin"
+    ],
+    "drug_class": "Antihistamine",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "fexofenadine-180",
+    "name": "Fexofenadine",
+    "generic_name": "Fexofenadine",
+    "strength": "180 mg",
+    "form": "tablet",
+    "aliases": [
+      "Allegra",
+      "Fexo"
+    ],
+    "drug_class": "Antihistamine",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "chlorpheniramine-4",
+    "name": "Chlorpheniramine",
+    "generic_name": "Chlorpheniramine",
+    "strength": "4 mg",
+    "form": "tablet",
+    "aliases": [
+      "Avil",
+      "Histacin"
+    ],
+    "drug_class": "Antihistamine",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "chlorpheniramine-2-5-ml",
+    "name": "Chlorpheniramine",
+    "generic_name": "Chlorpheniramine",
+    "strength": "2 mg/5 ml",
+    "form": "syrup",
+    "aliases": [
+      "Avil",
+      "chlorpheniramine"
+    ],
+    "drug_class": "Antihistamine",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "hydroxyzine-25",
+    "name": "Hydroxyzine",
+    "generic_name": "Hydroxyzine",
+    "strength": "25 mg",
+    "form": "tablet",
+    "aliases": [
+      "Atarax",
+      "hydroxyzine"
+    ],
+    "drug_class": "Antihistamine",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "diphenhydramine-25",
+    "name": "Diphenhydramine",
+    "generic_name": "Diphenhydramine",
+    "strength": "25 mg",
+    "form": "capsule",
+    "aliases": [
+      "Benadryl",
+      "diphenhydramine"
+    ],
+    "drug_class": "Antihistamine",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "promethazine-25",
+    "name": "Promethazine",
+    "generic_name": "Promethazine",
+    "strength": "25 mg",
+    "form": "tablet",
+    "aliases": [
+      "Phenergan",
+      "promethazine"
+    ],
+    "drug_class": "Antihistamine",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "montelukast-10",
+    "name": "Montelukast",
+    "generic_name": "Montelukast",
+    "strength": "10 mg",
+    "form": "tablet",
+    "aliases": [
+      "Singulair",
+      "Montair",
+      "Monas",
+      "Montelon",
+      "Montene",
+      "M-Lucas",
+      "m-lucas 10"
+    ],
+    "drug_class": "Leukotriene antagonist",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "montelukast-levocetirizine-10-5",
+    "name": "Montelukast + Levocetirizine",
+    "generic_name": "Montelukast + Levocetirizine",
+    "strength": "10 mg/5 mg",
+    "form": "tablet",
+    "aliases": [
+      "Montek-LC",
+      "Monas-LC",
+      "montelukast levocetirizine"
+    ],
+    "drug_class": "Leukotriene antagonist combination",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "montelukast-4",
+    "name": "Montelukast",
+    "generic_name": "Montelukast",
+    "strength": "4 mg",
+    "form": "tablet",
+    "aliases": [
+      "Montair",
+      "montelukast"
+    ],
+    "drug_class": "Leukotriene antagonist",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "salbutamol-100",
+    "name": "Salbutamol",
+    "generic_name": "Salbutamol",
+    "strength": "100 mcg",
+    "form": "inhaler",
+    "aliases": [
+      "Ventolin",
+      "Asthalin",
+      "albuterol"
+    ],
+    "drug_class": "Bronchodilator",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "salbutamol-2",
+    "name": "Salbutamol",
+    "generic_name": "Salbutamol",
+    "strength": "2 mg",
+    "form": "tablet",
+    "aliases": [
+      "Asthalin",
+      "albuterol"
+    ],
+    "drug_class": "Bronchodilator",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "salbutamol-2-5-ml",
+    "name": "Salbutamol",
+    "generic_name": "Salbutamol",
+    "strength": "2 mg/5 ml",
+    "form": "syrup",
+    "aliases": [
+      "Asthalin",
+      "albuterol"
+    ],
+    "drug_class": "Bronchodilator",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "salbutamol-ipratropium-2-5-ml",
+    "name": "Salbutamol + Ipratropium",
+    "generic_name": "Salbutamol + Ipratropium",
+    "strength": "2.5 ml",
+    "form": "nebuliser",
+    "aliases": [
+      "Duolin",
+      "salbutamol ipratropium"
+    ],
+    "drug_class": "Bronchodilator combination",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "budesonide-0-5-2-ml",
+    "name": "Budesonide",
+    "generic_name": "Budesonide",
+    "strength": "0.5 mg/2 ml",
+    "form": "nebuliser",
+    "aliases": [
+      "Budicort",
+      "Pulmicort"
+    ],
+    "drug_class": "Inhaled corticosteroid",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "budesonide-formoterol-160-mcg-4-5-mcg",
+    "name": "Budesonide + Formoterol",
+    "generic_name": "Budesonide + Formoterol",
+    "strength": "160 mcg/4.5 mcg",
+    "form": "inhaler",
+    "aliases": [
+      "Symbicort",
+      "Foracort",
+      "budesonide formoterol"
+    ],
+    "drug_class": "Inhaled corticosteroid combination",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "fluticasone-salmeterol-250-mcg",
+    "name": "Fluticasone + Salmeterol",
+    "generic_name": "Fluticasone + Salmeterol",
+    "strength": "250 mcg",
+    "form": "inhaler",
+    "aliases": [
+      "Seretide",
+      "Seroflo",
+      "fluticasone salmeterol"
+    ],
+    "drug_class": "Inhaled corticosteroid combination",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "prednisolone-10",
+    "name": "Prednisolone",
+    "generic_name": "Prednisolone",
+    "strength": "10 mg",
+    "form": "tablet",
+    "aliases": [
+      "Wysolone",
+      "Omnacortil",
+      "prednisolone"
+    ],
+    "drug_class": "Corticosteroid",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "prednisolone-5-5-ml",
+    "name": "Prednisolone",
+    "generic_name": "Prednisolone",
+    "strength": "5 mg/5 ml",
+    "form": "syrup",
+    "aliases": [
+      "Omnacortil",
+      "prednisolone"
+    ],
+    "drug_class": "Corticosteroid",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "dexamethasone-0-5",
+    "name": "Dexamethasone",
+    "generic_name": "Dexamethasone",
+    "strength": "0.5 mg",
+    "form": "tablet",
+    "aliases": [
+      "Decadron",
+      "dexamethasone"
+    ],
+    "min_score": 0.85,
+    "drug_class": "Corticosteroid",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "dexamethasone-4-ml",
+    "name": "Dexamethasone",
+    "generic_name": "Dexamethasone",
+    "strength": "4 mg/ml",
+    "form": "injection",
+    "aliases": [
+      "Decadron",
+      "dexamethasone"
+    ],
+    "min_score": 0.85,
+    "drug_class": "Corticosteroid",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "hydrocortisone-100",
+    "name": "Hydrocortisone",
+    "generic_name": "Hydrocortisone",
+    "strength": "100 mg",
+    "form": "injection",
+    "aliases": [
+      "Solu-Cortef",
+      "hydrocortisone"
+    ],
+    "drug_class": "Corticosteroid",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "theophylline-200",
+    "name": "Theophylline",
+    "generic_name": "Theophylline",
+    "strength": "200 mg",
+    "form": "tablet",
+    "aliases": [
+      "Theo-Dur",
+      "theophylline"
+    ],
+    "drug_class": "Bronchodilator",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "etophylline-theophylline-150",
+    "name": "Etophylline + Theophylline",
+    "generic_name": "Etophylline + Theophylline",
+    "strength": "150 mg",
+    "form": "tablet",
+    "aliases": [
+      "Deriphyllin"
+    ],
+    "drug_class": "Bronchodilator combination",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "ambroxol-30",
+    "name": "Ambroxol",
+    "generic_name": "Ambroxol",
+    "strength": "30 mg",
+    "form": "tablet",
+    "aliases": [
+      "Mucolite",
+      "ambroxol"
+    ],
+    "drug_class": "Mucolytic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "ambroxol-guaifenesin-terbutaline-5-ml",
+    "name": "Ambroxol + Guaifenesin + Terbutaline",
+    "generic_name": "Ambroxol + Guaifenesin + Terbutaline",
+    "strength": "5 ml",
+    "form": "syrup",
+    "aliases": [
+      "Ascoril"
+    ],
+    "drug_class": "Cough preparation combination",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "dextromethorphan-10-5-ml",
+    "name": "Dextromethorphan",
+    "generic_name": "Dextromethorphan",
+    "strength": "10 mg/5 ml",
+    "form": "syrup",
+    "aliases": [
+      "Delsym",
+      "dextromethorphan"
+    ],
+    "drug_class": "Cough suppressant",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "guaifenesin-100-5-ml",
+    "name": "Guaifenesin",
+    "generic_name": "Guaifenesin",
+    "strength": "100 mg/5 ml",
+    "form": "syrup",
+    "aliases": [
+      "Robitussin",
+      "guaifenesin"
+    ],
+    "drug_class": "Expectorant",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "amlodipine-5",
+    "name": "Amlodipine",
+    "generic_name": "Amlodipine",
+    "strength": "5 mg",
+    "form": "tablet",
+    "aliases": [
+      "Norvasc",
+      "Amlong",
+      "Amlopres"
+    ],
+    "drug_class": "Calcium channel blocker",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "amlodipine-10",
+    "name": "Amlodipine",
+    "generic_name": "Amlodipine",
+    "strength": "10 mg",
+    "form": "tablet",
+    "aliases": [
+      "Amlong",
+      "Amlopres",
+      "amlodipine"
+    ],
+    "drug_class": "Calcium channel blocker",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "amlodipine-atenolol-5-50",
+    "name": "Amlodipine + Atenolol",
+    "generic_name": "Amlodipine + Atenolol",
+    "strength": "5 mg/50 mg",
+    "form": "tablet",
+    "aliases": [
+      "Amlopres-AT",
+      "amlodipine atenolol"
+    ],
+    "drug_class": "Antihypertensive combination",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "amlodipine-valsartan-5-80",
+    "name": "Amlodipine + Valsartan",
+    "generic_name": "Amlodipine + Valsartan",
+    "strength": "5 mg/80 mg",
+    "form": "tablet",
+    "aliases": [
+      "Exforge",
+      "amlodipine valsartan"
+    ],
+    "drug_class": "Antihypertensive combination",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "cilnidipine-10",
+    "name": "Cilnidipine",
+    "generic_name": "Cilnidipine",
+    "strength": "10 mg",
+    "form": "tablet",
+    "aliases": [
+      "Cilacar",
+      "cildip"
+    ],
+    "drug_class": "Calcium channel blocker",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "nifedipine-10",
+    "name": "Nifedipine",
+    "generic_name": "Nifedipine",
+    "strength": "10 mg",
+    "form": "capsule",
+    "aliases": [
+      "Adalat",
+      "Depin",
+      "nifedipine"
+    ],
+    "drug_class": "Calcium channel blocker",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "atenolol-50",
+    "name": "Atenolol",
+    "generic_name": "Atenolol",
+    "strength": "50 mg",
+    "form": "tablet",
+    "aliases": [
+      "Tenormin",
+      "Aten",
+      "atenolol"
+    ],
+    "drug_class": "Beta blocker",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "atenolol-25",
+    "name": "Atenolol",
+    "generic_name": "Atenolol",
+    "strength": "25 mg",
+    "form": "tablet",
+    "aliases": [
+      "Tenormin",
+      "Aten",
+      "atenolol"
+    ],
+    "drug_class": "Beta blocker",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "metoprolol-50",
+    "name": "Metoprolol",
+    "generic_name": "Metoprolol",
+    "strength": "50 mg",
+    "form": "tablet",
+    "aliases": [
+      "Lopressor",
+      "Metolar",
+      "metoprolol"
+    ],
+    "drug_class": "Beta blocker",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "metoprolol-25",
+    "name": "Metoprolol",
+    "generic_name": "Metoprolol",
+    "strength": "25 mg",
+    "form": "tablet",
+    "aliases": [
+      "Metolar",
+      "metoprolol"
+    ],
+    "drug_class": "Beta blocker",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "bisoprolol-5",
+    "name": "Bisoprolol",
+    "generic_name": "Bisoprolol",
+    "strength": "5 mg",
+    "form": "tablet",
+    "aliases": [
+      "Concor",
+      "Bislol",
+      "Biscor"
+    ],
+    "drug_class": "Beta blocker",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "propranolol-40",
+    "name": "Propranolol",
+    "generic_name": "Propranolol",
+    "strength": "40 mg",
+    "form": "tablet",
+    "aliases": [
+      "Inderal",
+      "Ciplar",
+      "propranolol"
+    ],
+    "drug_class": "Beta blocker",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "carvedilol-12-5",
+    "name": "Carvedilol",
+    "generic_name": "Carvedilol",
+    "strength": "12.5 mg",
+    "form": "tablet",
+    "aliases": [
+      "Coreg",
+      "Carbetol",
+      "carvedilol"
+    ],
+    "drug_class": "Beta blocker",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "labetalol-100",
+    "name": "Labetalol",
+    "generic_name": "Labetalol",
+    "strength": "100 mg",
+    "form": "tablet",
+    "aliases": [
+      "Trandate",
+      "labetalol"
+    ],
+    "drug_class": "Beta blocker",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "enalapril-5",
+    "name": "Enalapril",
+    "generic_name": "Enalapril",
+    "strength": "5 mg",
+    "form": "tablet",
+    "aliases": [
+      "Renitec",
+      "Envas",
+      "enalapril"
+    ],
+    "drug_class": "ACE inhibitor",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "enalapril-10",
+    "name": "Enalapril",
+    "generic_name": "Enalapril",
+    "strength": "10 mg",
+    "form": "tablet",
+    "aliases": [
+      "Envas",
+      "enalapril"
+    ],
+    "drug_class": "ACE inhibitor",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "lisinopril-5",
+    "name": "Lisinopril",
+    "generic_name": "Lisinopril",
+    "strength": "5 mg",
+    "form": "tablet",
+    "aliases": [
+      "Zestril",
+      "Listril",
+      "lisinopril"
+    ],
+    "drug_class": "ACE inhibitor",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "ramipril-5",
+    "name": "Ramipril",
+    "generic_name": "Ramipril",
+    "strength": "5 mg",
+    "form": "tablet",
+    "aliases": [
+      "Altace",
+      "Cardace",
+      "ramipril"
+    ],
+    "drug_class": "ACE inhibitor",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "losartan-50",
+    "name": "Losartan",
+    "generic_name": "Losartan",
+    "strength": "50 mg",
+    "form": "tablet",
+    "aliases": [
+      "Cozaar",
+      "Losar",
+      "losartan"
+    ],
+    "drug_class": "Angiotensin receptor blocker",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "losartan-hydrochlorothiazide-50-12-5",
+    "name": "Losartan + Hydrochlorothiazide",
+    "generic_name": "Losartan + Hydrochlorothiazide",
+    "strength": "50 mg/12.5 mg",
+    "form": "tablet",
+    "aliases": [
+      "Losar-H",
+      "losartan hydrochlorothiazide"
+    ],
+    "drug_class": "Antihypertensive combination",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "telmisartan-40",
+    "name": "Telmisartan",
+    "generic_name": "Telmisartan",
+    "strength": "40 mg",
+    "form": "tablet",
+    "aliases": [
+      "Micardis",
+      "Telma",
+      "telmisartan"
+    ],
+    "drug_class": "Angiotensin receptor blocker",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "telmisartan-80",
+    "name": "Telmisartan",
+    "generic_name": "Telmisartan",
+    "strength": "80 mg",
+    "form": "tablet",
+    "aliases": [
+      "Telma",
+      "telmisartan"
+    ],
+    "drug_class": "Angiotensin receptor blocker",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "telmisartan-amlodipine-40-5",
+    "name": "Telmisartan + Amlodipine",
+    "generic_name": "Telmisartan + Amlodipine",
+    "strength": "40 mg/5 mg",
+    "form": "tablet",
+    "aliases": [
+      "Telma-AM",
+      "telmisartan amlodipine"
+    ],
+    "drug_class": "Antihypertensive combination",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "valsartan-80",
+    "name": "Valsartan",
+    "generic_name": "Valsartan",
+    "strength": "80 mg",
+    "form": "tablet",
+    "aliases": [
+      "Diovan",
+      "Valzaar",
+      "valsartan"
+    ],
+    "drug_class": "Angiotensin receptor blocker",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "olmesartan-20",
+    "name": "Olmesartan",
+    "generic_name": "Olmesartan",
+    "strength": "20 mg",
+    "form": "tablet",
+    "aliases": [
+      "Olmetec",
+      "Olmezest",
+      "olmesartan"
+    ],
+    "drug_class": "Angiotensin receptor blocker",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "hydrochlorothiazide-12-5",
+    "name": "Hydrochlorothiazide",
+    "generic_name": "Hydrochlorothiazide",
+    "strength": "12.5 mg",
+    "form": "tablet",
+    "aliases": [
+      "Esidrex",
+      "hydrochlorothiazide"
+    ],
+    "drug_class": "Thiazide diuretic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "furosemide-40",
+    "name": "Furosemide",
+    "generic_name": "Furosemide",
+    "strength": "40 mg",
+    "form": "tablet",
+    "aliases": [
+      "Lasix",
+      "Frusemide"
+    ],
+    "drug_class": "Loop diuretic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "furosemide-20-2-ml",
+    "name": "Furosemide",
+    "generic_name": "Furosemide",
+    "strength": "20 mg/2 ml",
+    "form": "injection",
+    "aliases": [
+      "Lasix",
+      "frusemide"
+    ],
+    "drug_class": "Loop diuretic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "torsemide-10",
+    "name": "Torsemide",
+    "generic_name": "Torsemide",
+    "strength": "10 mg",
+    "form": "tablet",
+    "aliases": [
+      "Dytor",
+      "torsemide"
+    ],
+    "drug_class": "Loop diuretic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "spironolactone-25",
+    "name": "Spironolactone",
+    "generic_name": "Spironolactone",
+    "strength": "25 mg",
+    "form": "tablet",
+    "aliases": [
+      "Aldactone",
+      "spironolactone"
+    ],
+    "drug_class": "Potassium-sparing diuretic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "spironolactone-furosemide-25-20",
+    "name": "Spironolactone + Furosemide",
+    "generic_name": "Spironolactone + Furosemide",
+    "strength": "25 mg/20 mg",
+    "form": "tablet",
+    "aliases": [
+      "Lasilactone",
+      "spironolactone furosemide"
+    ],
+    "drug_class": "Diuretic combination",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "atorvastatin-10",
+    "name": "Atorvastatin",
+    "generic_name": "Atorvastatin",
+    "strength": "10 mg",
+    "form": "tablet",
+    "aliases": [
+      "Lipitor",
+      "Atorva",
+      "Storvas",
+      "atorvastatin",
+      "emistat"
+    ],
+    "drug_class": "Statin",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "atorvastatin-20",
+    "name": "Atorvastatin",
+    "generic_name": "Atorvastatin",
+    "strength": "20 mg",
+    "form": "tablet",
+    "aliases": [
+      "Atorva",
+      "Storvas",
+      "atorvastatin"
+    ],
+    "drug_class": "Statin",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "atorvastatin-40",
+    "name": "Atorvastatin",
+    "generic_name": "Atorvastatin",
+    "strength": "40 mg",
+    "form": "tablet",
+    "aliases": [
+      "Atorva",
+      "atorvastatin"
+    ],
+    "drug_class": "Statin",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "rosuvastatin-5",
+    "name": "Rosuvastatin",
+    "generic_name": "Rosuvastatin",
+    "strength": "5 mg",
+    "form": "tablet",
+    "aliases": [
+      "Crestor",
+      "Rosuvas",
+      "Rosu"
+    ],
+    "drug_class": "Statin",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "rosuvastatin-10",
+    "name": "Rosuvastatin",
+    "generic_name": "Rosuvastatin",
+    "strength": "10 mg",
+    "form": "tablet",
+    "aliases": [
+      "Rosuvas",
+      "Rosu"
+    ],
+    "drug_class": "Statin",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "simvastatin-10",
+    "name": "Simvastatin",
+    "generic_name": "Simvastatin",
+    "strength": "10 mg",
+    "form": "tablet",
+    "aliases": [
+      "Zocor",
+      "Simvotin",
+      "simvastatin"
+    ],
+    "drug_class": "Statin",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "clopidogrel-75",
+    "name": "Clopidogrel",
+    "generic_name": "Clopidogrel",
+    "strength": "75 mg",
+    "form": "tablet",
+    "aliases": [
+      "Plavix",
+      "Clopilet",
+      "clopidogrel"
+    ],
+    "drug_class": "Antiplatelet",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "aspirin-clopidogrel-75-75",
+    "name": "Aspirin + Clopidogrel",
+    "generic_name": "Aspirin + Clopidogrel",
+    "strength": "75 mg/75 mg",
+    "form": "tablet",
+    "aliases": [
+      "Deplatt-A",
+      "aspirin clopidogrel"
+    ],
+    "drug_class": "Antiplatelet combination",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "prasugrel-10",
+    "name": "Prasugrel",
+    "generic_name": "Prasugrel",
+    "strength": "10 mg",
+    "form": "tablet",
+    "aliases": [
+      "Effient",
+      "prasugrel"
+    ],
+    "drug_class": "Antiplatelet",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "warfarin-5",
+    "name": "Warfarin",
+    "generic_name": "Warfarin",
+    "strength": "5 mg",
+    "form": "tablet",
+    "aliases": [
+      "Coumadin",
+      "Warf",
+      "warfarin"
+    ],
+    "drug_class": "Anticoagulant",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "heparin-5000-iu-ml",
+    "name": "Heparin",
+    "generic_name": "Heparin",
+    "strength": "5000 IU/ml",
+    "form": "injection",
+    "aliases": [
+      "Heparin"
+    ],
+    "drug_class": "Anticoagulant",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "enoxaparin-40-0-4-ml",
+    "name": "Enoxaparin",
+    "generic_name": "Enoxaparin",
+    "strength": "40 mg/0.4 ml",
+    "form": "injection",
+    "aliases": [
+      "Clexane",
+      "Lomoh",
+      "enoxaparin"
+    ],
+    "drug_class": "Anticoagulant",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "nitroglycerin-2-6",
+    "name": "Nitroglycerin",
+    "generic_name": "Nitroglycerin",
+    "strength": "2.6 mg",
+    "form": "tablet",
+    "aliases": [
+      "Nitrocontin",
+      "nitroglycerin"
+    ],
+    "drug_class": "Nitrate",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "isosorbide-dinitrate-10",
+    "name": "Isosorbide dinitrate",
+    "generic_name": "Isosorbide dinitrate",
+    "strength": "10 mg",
+    "form": "tablet",
+    "aliases": [
+      "Sorbitrate",
+      "isosorbide dinitrate"
+    ],
+    "drug_class": "Nitrate",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "isosorbide-mononitrate-20",
+    "name": "Isosorbide mononitrate",
+    "generic_name": "Isosorbide mononitrate",
+    "strength": "20 mg",
+    "form": "tablet",
+    "aliases": [
+      "Monotrate",
+      "isosorbide mononitrate"
+    ],
+    "drug_class": "Nitrate",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "digoxin-0-25",
+    "name": "Digoxin",
+    "generic_name": "Digoxin",
+    "strength": "0.25 mg",
+    "form": "tablet",
+    "aliases": [
+      "Lanoxin",
+      "digoxin"
+    ],
+    "drug_class": "Cardiac glycoside",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "ivabradine-5",
+    "name": "Ivabradine",
+    "generic_name": "Ivabradine",
+    "strength": "5 mg",
+    "form": "tablet",
+    "aliases": [
+      "Coralan",
+      "Ivabrad",
+      "ivabradine"
+    ],
+    "drug_class": "Heart rate reducer",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "amiodarone-200",
+    "name": "Amiodarone",
+    "generic_name": "Amiodarone",
+    "strength": "200 mg",
+    "form": "tablet",
+    "aliases": [
+      "Cordarone",
+      "amiodarone"
+    ],
+    "drug_class": "Antiarrhythmic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "adenosine-6-2-ml",
+    "name": "Adenosine",
+    "generic_name": "Adenosine",
+    "strength": "6 mg/2 ml",
+    "form": "injection",
+    "aliases": [
+      "Adenocor",
+      "adenosine"
+    ],
+    "drug_class": "Antiarrhythmic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "metformin-500",
+    "name": "Metformin",
+    "generic_name": "Metformin",
+    "strength": "500 mg",
+    "form": "tablet",
+    "aliases": [
+      "Glucophage",
+      "Glycomet",
+      "Filmet"
+    ],
+    "drug_class": "Biguanide",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "metformin-850",
+    "name": "Metformin",
+    "generic_name": "Metformin",
+    "strength": "850 mg",
+    "form": "tablet",
+    "aliases": [
+      "Glycomet",
+      "metformin"
+    ],
+    "drug_class": "Biguanide",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "metformin-1000",
+    "name": "Metformin",
+    "generic_name": "Metformin",
+    "strength": "1000 mg",
+    "form": "tablet",
+    "aliases": [
+      "Glycomet",
+      "metformin"
+    ],
+    "drug_class": "Biguanide",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "metformin-500-5-ml",
+    "name": "Metformin",
+    "generic_name": "Metformin",
+    "strength": "500 mg/5 ml",
+    "form": "syrup",
+    "aliases": [
+      "Glycomet",
+      "metformin"
+    ],
+    "drug_class": "Biguanide",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "glibenclamide-5",
+    "name": "Glibenclamide",
+    "generic_name": "Glibenclamide",
+    "strength": "5 mg",
+    "form": "tablet",
+    "aliases": [
+      "Daonil",
+      "Euglucon",
+      "glyburide"
+    ],
+    "drug_class": "Sulfonylurea",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "glimepiride-1",
+    "name": "Glimepiride",
+    "generic_name": "Glimepiride",
+    "strength": "1 mg",
+    "form": "tablet",
+    "aliases": [
+      "Amaryl",
+      "Glimestar",
+      "glimepiride"
+    ],
+    "drug_class": "Sulfonylurea",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "glimepiride-2",
+    "name": "Glimepiride",
+    "generic_name": "Glimepiride",
+    "strength": "2 mg",
+    "form": "tablet",
+    "aliases": [
+      "Amaryl",
+      "glimepiride"
+    ],
+    "drug_class": "Sulfonylurea",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "gliclazide-80",
+    "name": "Gliclazide",
+    "generic_name": "Gliclazide",
+    "strength": "80 mg",
+    "form": "tablet",
+    "aliases": [
+      "Diamicron",
+      "gliclazide"
+    ],
+    "drug_class": "Sulfonylurea",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "gliclazide-30",
+    "name": "Gliclazide",
+    "generic_name": "Gliclazide",
+    "strength": "30 mg",
+    "form": "tablet",
+    "aliases": [
+      "Diamicron",
+      "gliclazide"
+    ],
+    "drug_class": "Sulfonylurea",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "glipizide-5",
+    "name": "Glipizide",
+    "generic_name": "Glipizide",
+    "strength": "5 mg",
+    "form": "tablet",
+    "aliases": [
+      "Glucotrol",
+      "glipizide"
+    ],
+    "drug_class": "Sulfonylurea",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "sitagliptin-100",
+    "name": "Sitagliptin",
+    "generic_name": "Sitagliptin",
+    "strength": "100 mg",
+    "form": "tablet",
+    "aliases": [
+      "Januvia",
+      "sitagliptin"
+    ],
+    "min_score": 0.85,
+    "drug_class": "DPP-4 inhibitor",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "sitagliptin-metformin-50-500",
+    "name": "Sitagliptin + Metformin",
+    "generic_name": "Sitagliptin + Metformin",
+    "strength": "50 mg/500 mg",
+    "form": "tablet",
+    "aliases": [
+      "Janumet",
+      "sitagliptin metformin"
+    ],
+    "drug_class": "Antidiabetic combination",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "vildagliptin-50",
+    "name": "Vildagliptin",
+    "generic_name": "Vildagliptin",
+    "strength": "50 mg",
+    "form": "tablet",
+    "aliases": [
+      "Galvus",
+      "vildagliptin"
+    ],
+    "drug_class": "DPP-4 inhibitor",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "vildagliptin-metformin-50-500",
+    "name": "Vildagliptin + Metformin",
+    "generic_name": "Vildagliptin + Metformin",
+    "strength": "50 mg/500 mg",
+    "form": "tablet",
+    "aliases": [
+      "Galvus Met",
+      "vildagliptin metformin"
+    ],
+    "drug_class": "Antidiabetic combination",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "saxagliptin-5",
+    "name": "Saxagliptin",
+    "generic_name": "Saxagliptin",
+    "strength": "5 mg",
+    "form": "tablet",
+    "aliases": [
+      "Onglyza",
+      "saxagliptin"
+    ],
+    "min_score": 0.85,
+    "drug_class": "DPP-4 inhibitor",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "empagliflozin-10",
+    "name": "Empagliflozin",
+    "generic_name": "Empagliflozin",
+    "strength": "10 mg",
+    "form": "tablet",
+    "aliases": [
+      "Jardiance",
+      "empagliflozin"
+    ],
+    "min_score": 0.85,
+    "drug_class": "SGLT2 inhibitor",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "empagliflozin-metformin-12-5-500",
+    "name": "Empagliflozin + Metformin",
+    "generic_name": "Empagliflozin + Metformin",
+    "strength": "12.5 mg/500 mg",
+    "form": "tablet",
+    "aliases": [
+      "Synjardy",
+      "empagliflozin metformin"
+    ],
+    "drug_class": "Antidiabetic combination",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "dapagliflozin-10",
+    "name": "Dapagliflozin",
+    "generic_name": "Dapagliflozin",
+    "strength": "10 mg",
+    "form": "tablet",
+    "aliases": [
+      "Forxiga",
+      "dapagliflozin"
+    ],
+    "min_score": 0.85,
+    "drug_class": "SGLT2 inhibitor",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "canagliflozin-100",
+    "name": "Canagliflozin",
+    "generic_name": "Canagliflozin",
+    "strength": "100 mg",
+    "form": "tablet",
+    "aliases": [
+      "Invokana",
+      "canagliflozin"
+    ],
+    "min_score": 0.85,
+    "drug_class": "SGLT2 inhibitor",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "pioglitazone-15",
+    "name": "Pioglitazone",
+    "generic_name": "Pioglitazone",
+    "strength": "15 mg",
+    "form": "tablet",
+    "aliases": [
+      "Actos",
+      "Pioz",
+      "pioglitazone"
+    ],
+    "drug_class": "Thiazolidinedione",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "pioglitazone-metformin-15-500",
+    "name": "Pioglitazone + Metformin",
+    "generic_name": "Pioglitazone + Metformin",
+    "strength": "15 mg/500 mg",
+    "form": "tablet",
+    "aliases": [
+      "Pioz-M",
+      "pioglitazone metformin"
+    ],
+    "drug_class": "Antidiabetic combination",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "insulin-human-40-iu-ml",
+    "name": "Insulin human",
+    "generic_name": "Insulin human",
+    "strength": "40 IU/ml",
+    "form": "injection",
+    "aliases": [
+      "Actrapid",
+      "Humulin R"
+    ],
+    "drug_class": "Insulin",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "insulin-aspart-100-iu-ml",
+    "name": "Insulin aspart",
+    "generic_name": "Insulin aspart",
+    "strength": "100 IU/ml",
+    "form": "injection",
+    "aliases": [
+      "Novorapid",
+      "insulin aspart"
+    ],
+    "drug_class": "Insulin",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "insulin-glargine-100-iu-ml",
+    "name": "Insulin glargine",
+    "generic_name": "Insulin glargine",
+    "strength": "100 IU/ml",
+    "form": "injection",
+    "aliases": [
+      "Lantus",
+      "Basalog",
+      "insulin glargine"
+    ],
+    "drug_class": "Insulin",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "insulin-detemir-100-iu-ml",
+    "name": "Insulin detemir",
+    "generic_name": "Insulin detemir",
+    "strength": "100 IU/ml",
+    "form": "injection",
+    "aliases": [
+      "Levemir",
+      "insulin detemir"
+    ],
+    "drug_class": "Insulin",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "insulin-lispro-100-iu-ml",
+    "name": "Insulin lispro",
+    "generic_name": "Insulin lispro",
+    "strength": "100 IU/ml",
+    "form": "injection",
+    "aliases": [
+      "Humalog",
+      "insulin lispro"
+    ],
+    "drug_class": "Insulin",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "insulin-isophane-40-iu-ml",
+    "name": "Insulin isophane",
+    "generic_name": "Insulin isophane",
+    "strength": "40 IU/ml",
+    "form": "injection",
+    "aliases": [
+      "Insulatard",
+      "Humulin N",
+      "insulin isophane"
+    ],
+    "drug_class": "Insulin",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "liraglutide-6-ml",
+    "name": "Liraglutide",
+    "generic_name": "Liraglutide",
+    "strength": "6 mg/ml",
+    "form": "injection",
+    "aliases": [
+      "Victoza",
+      "liraglutide"
+    ],
+    "drug_class": "GLP-1 agonist",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "dulaglutide-1-5",
+    "name": "Dulaglutide",
+    "generic_name": "Dulaglutide",
+    "strength": "1.5 mg",
+    "form": "injection",
+    "aliases": [
+      "Trulicity",
+      "dulaglutide"
+    ],
+    "drug_class": "GLP-1 agonist",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "acarbose-50",
+    "name": "Acarbose",
+    "generic_name": "Acarbose",
+    "strength": "50 mg",
+    "form": "tablet",
+    "aliases": [
+      "Glucobay",
+      "acarbose"
+    ],
+    "drug_class": "Alpha-glucosidase inhibitor",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "voglibose-0-3",
+    "name": "Voglibose",
+    "generic_name": "Voglibose",
+    "strength": "0.3 mg",
+    "form": "tablet",
+    "aliases": [
+      "Volix",
+      "voglibose"
+    ],
+    "drug_class": "Alpha-glucosidase inhibitor",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "miglitol-25",
+    "name": "Miglitol",
+    "generic_name": "Miglitol",
+    "strength": "25 mg",
+    "form": "tablet",
+    "aliases": [
+      "Glyset",
+      "miglitol"
+    ],
+    "drug_class": "Alpha-glucosidase inhibitor",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "levothyroxine-25-mcg",
+    "name": "Levothyroxine",
+    "generic_name": "Levothyroxine",
+    "strength": "25 mcg",
+    "form": "tablet",
+    "aliases": [
+      "Thyronorm",
+      "Eltroxin",
+      "Thyrox"
+    ],
+    "drug_class": "Thyroid hormone",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "levothyroxine-50-mcg",
+    "name": "Levothyroxine",
+    "generic_name": "Levothyroxine",
+    "strength": "50 mcg",
+    "form": "tablet",
+    "aliases": [
+      "Thyronorm",
+      "Eltroxin",
+      "levothyroxine"
+    ],
+    "drug_class": "Thyroid hormone",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "levothyroxine-100-mcg",
+    "name": "Levothyroxine",
+    "generic_name": "Levothyroxine",
+    "strength": "100 mcg",
+    "form": "tablet",
+    "aliases": [
+      "Thyronorm",
+      "Eltroxin",
+      "levothyroxine"
+    ],
+    "drug_class": "Thyroid hormone",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "carbimazole-5",
+    "name": "Carbimazole",
+    "generic_name": "Carbimazole",
+    "strength": "5 mg",
+    "form": "tablet",
+    "aliases": [
+      "Neo-Mercazole",
+      "carbimazole"
+    ],
+    "drug_class": "Antithyroid",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "methimazole-5",
+    "name": "Methimazole",
+    "generic_name": "Methimazole",
+    "strength": "5 mg",
+    "form": "tablet",
+    "aliases": [
+      "Tapazole",
+      "thiamazole"
+    ],
+    "drug_class": "Antithyroid",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "methylprednisolone-4",
+    "name": "Methylprednisolone",
+    "generic_name": "Methylprednisolone",
+    "strength": "4 mg",
+    "form": "tablet",
+    "aliases": [
+      "Medrol",
+      "methylprednisolone"
+    ],
+    "drug_class": "Corticosteroid",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "methylprednisolone-40",
+    "name": "Methylprednisolone",
+    "generic_name": "Methylprednisolone",
+    "strength": "40 mg",
+    "form": "injection",
+    "aliases": [
+      "Solu-Medrol",
+      "methylprednisolone"
+    ],
+    "drug_class": "Corticosteroid",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "testosterone-250-ml",
+    "name": "Testosterone",
+    "generic_name": "Testosterone",
+    "strength": "250 mg/ml",
+    "form": "injection",
+    "aliases": [
+      "Sustanon",
+      "testosterone"
+    ],
+    "drug_class": "Androgen",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "estradiol-2",
+    "name": "Estradiol",
+    "generic_name": "Estradiol",
+    "strength": "2 mg",
+    "form": "tablet",
+    "aliases": [
+      "Progynova",
+      "estradiol"
+    ],
+    "drug_class": "Estrogen",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "progesterone-200",
+    "name": "Progesterone",
+    "generic_name": "Progesterone",
+    "strength": "200 mg",
+    "form": "capsule",
+    "aliases": [
+      "Susten",
+      "progesterone"
+    ],
+    "drug_class": "Progestogen",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "norethisterone-5",
+    "name": "Norethisterone",
+    "generic_name": "Norethisterone",
+    "strength": "5 mg",
+    "form": "tablet",
+    "aliases": [
+      "Primolut-N",
+      "norethisterone"
+    ],
+    "drug_class": "Progestogen",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "mifepristone-200",
+    "name": "Mifepristone",
+    "generic_name": "Mifepristone",
+    "strength": "200 mg",
+    "form": "tablet",
+    "aliases": [
+      "Mifegymiso",
+      "mifepristone"
+    ],
+    "drug_class": "Antiprogestogen",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "misoprostol-200-mcg",
+    "name": "Misoprostol",
+    "generic_name": "Misoprostol",
+    "strength": "200 mcg",
+    "form": "tablet",
+    "aliases": [
+      "Cytotec",
+      "misoprostol"
+    ],
+    "drug_class": "Prostaglandin",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "oxytocin-5-iu",
+    "name": "Oxytocin",
+    "generic_name": "Oxytocin",
+    "strength": "5 IU",
+    "form": "injection",
+    "aliases": [
+      "Pitocin",
+      "oxytocin"
+    ],
+    "drug_class": "Uterotonic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "tamsulosin-0-4",
+    "name": "Tamsulosin",
+    "generic_name": "Tamsulosin",
+    "strength": "0.4 mg",
+    "form": "capsule",
+    "aliases": [
+      "Flomax",
+      "Urimax",
+      "tamsulosin"
+    ],
+    "drug_class": "Alpha blocker",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "finasteride-5",
+    "name": "Finasteride",
+    "generic_name": "Finasteride",
+    "strength": "5 mg",
+    "form": "tablet",
+    "aliases": [
+      "Proscar",
+      "Finast",
+      "finasteride"
+    ],
+    "drug_class": "5-alpha reductase inhibitor",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "dutasteride-0-5",
+    "name": "Dutasteride",
+    "generic_name": "Dutasteride",
+    "strength": "0.5 mg",
+    "form": "capsule",
+    "aliases": [
+      "Avodart",
+      "dutasteride"
+    ],
+    "drug_class": "5-alpha reductase inhibitor",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "sildenafil-50",
+    "name": "Sildenafil",
+    "generic_name": "Sildenafil",
+    "strength": "50 mg",
+    "form": "tablet",
+    "aliases": [
+      "Viagra",
+      "Penegra",
+      "sildenafil"
+    ],
+    "drug_class": "PDE5 inhibitor",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "tadalafil-10",
+    "name": "Tadalafil",
+    "generic_name": "Tadalafil",
+    "strength": "10 mg",
+    "form": "tablet",
+    "aliases": [
+      "Cialis",
+      "Tadacip",
+      "tadalafil"
+    ],
+    "drug_class": "PDE5 inhibitor",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "oxybutynin-5",
+    "name": "Oxybutynin",
+    "generic_name": "Oxybutynin",
+    "strength": "5 mg",
+    "form": "tablet",
+    "aliases": [
+      "Ditropan",
+      "oxybutynin"
+    ],
+    "drug_class": "Anticholinergic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "solifenacin-5",
+    "name": "Solifenacin",
+    "generic_name": "Solifenacin",
+    "strength": "5 mg",
+    "form": "tablet",
+    "aliases": [
+      "Vesicare",
+      "solifenacin"
+    ],
+    "drug_class": "Anticholinergic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "escitalopram-5",
+    "name": "Escitalopram",
+    "generic_name": "Escitalopram",
+    "strength": "5 mg",
+    "form": "tablet",
+    "aliases": [
+      "Lexapro",
+      "Escilex",
+      "Eslilex"
+    ],
+    "drug_class": "SSRI",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "escitalopram-10",
+    "name": "Escitalopram",
+    "generic_name": "Escitalopram",
+    "strength": "10 mg",
+    "form": "tablet",
+    "aliases": [
+      "Lexapro",
+      "Escilex"
+    ],
+    "drug_class": "SSRI",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "sertraline-50",
+    "name": "Sertraline",
+    "generic_name": "Sertraline",
+    "strength": "50 mg",
+    "form": "tablet",
+    "aliases": [
+      "Zoloft",
+      "Daxid",
+      "sertraline"
+    ],
+    "drug_class": "SSRI",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "fluoxetine-20",
+    "name": "Fluoxetine",
+    "generic_name": "Fluoxetine",
+    "strength": "20 mg",
+    "form": "capsule",
+    "aliases": [
+      "Prozac",
+      "Fludac",
+      "fluoxetine"
+    ],
+    "drug_class": "SSRI",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "paroxetine-20",
+    "name": "Paroxetine",
+    "generic_name": "Paroxetine",
+    "strength": "20 mg",
+    "form": "tablet",
+    "aliases": [
+      "Paxil",
+      "Paxidep",
+      "paroxetine"
+    ],
+    "drug_class": "SSRI",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "venlafaxine-75",
+    "name": "Venlafaxine",
+    "generic_name": "Venlafaxine",
+    "strength": "75 mg",
+    "form": "tablet",
+    "aliases": [
+      "Effexor",
+      "Venlor",
+      "venlafaxine"
+    ],
+    "drug_class": "SNRI",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "duloxetine-30",
+    "name": "Duloxetine",
+    "generic_name": "Duloxetine",
+    "strength": "30 mg",
+    "form": "capsule",
+    "aliases": [
+      "Cymbalta",
+      "Duzela",
+      "duloxetine"
+    ],
+    "drug_class": "SNRI",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "mirtazapine-15",
+    "name": "Mirtazapine",
+    "generic_name": "Mirtazapine",
+    "strength": "15 mg",
+    "form": "tablet",
+    "aliases": [
+      "Remeron",
+      "Mirtaz",
+      "mirtazapine"
+    ],
+    "drug_class": "Antidepressant",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "bupropion-150",
+    "name": "Bupropion",
+    "generic_name": "Bupropion",
+    "strength": "150 mg",
+    "form": "tablet",
+    "aliases": [
+      "Wellbutrin",
+      "Bupron",
+      "bupropion"
+    ],
+    "drug_class": "Antidepressant",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "clonazepam-0-5",
+    "name": "Clonazepam",
+    "generic_name": "Clonazepam",
+    "strength": "0.5 mg",
+    "form": "tablet",
+    "aliases": [
+      "Rivotril",
+      "Clonapex"
+    ],
+    "min_score": 0.85,
+    "drug_class": "Benzodiazepine",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "clonazepam-2",
+    "name": "Clonazepam",
+    "generic_name": "Clonazepam",
+    "strength": "2 mg",
+    "form": "tablet",
+    "aliases": [
+      "Rivotril"
+    ],
+    "min_score": 0.85,
+    "drug_class": "Benzodiazepine",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "alprazolam-0-25",
+    "name": "Alprazolam",
+    "generic_name": "Alprazolam",
+    "strength": "0.25 mg",
+    "form": "tablet",
+    "aliases": [
+      "Xanax",
+      "Alprax",
+      "alprazolam"
+    ],
+    "drug_class": "Benzodiazepine",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "lorazepam-2",
+    "name": "Lorazepam",
+    "generic_name": "Lorazepam",
+    "strength": "2 mg",
+    "form": "tablet",
+    "aliases": [
+      "Ativan",
+      "lorazepam"
+    ],
+    "min_score": 0.85,
+    "drug_class": "Benzodiazepine",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "diazepam-5",
+    "name": "Diazepam",
+    "generic_name": "Diazepam",
+    "strength": "5 mg",
+    "form": "tablet",
+    "aliases": [
+      "Valium",
+      "Calmpose",
+      "diazepam"
+    ],
+    "drug_class": "Benzodiazepine",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "chlordiazepoxide-10",
+    "name": "Chlordiazepoxide",
+    "generic_name": "Chlordiazepoxide",
+    "strength": "10 mg",
+    "form": "capsule",
+    "aliases": [
+      "Librium",
+      "chlordiazepoxide"
+    ],
+    "drug_class": "Benzodiazepine",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "zolpidem-10",
+    "name": "Zolpidem",
+    "generic_name": "Zolpidem",
+    "strength": "10 mg",
+    "form": "tablet",
+    "aliases": [
+      "Ambien",
+      "zolpidem"
+    ],
+    "drug_class": "Sedative-hypnotic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "melatonin-3",
+    "name": "Melatonin",
+    "generic_name": "Melatonin",
+    "strength": "3 mg",
+    "form": "tablet",
+    "aliases": [
+      "Meloset",
+      "melatonin"
+    ],
+    "drug_class": "Sedative-hypnotic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "phenobarbital-30",
+    "name": "Phenobarbital",
+    "generic_name": "Phenobarbital",
+    "strength": "30 mg",
+    "form": "tablet",
+    "aliases": [
+      "Gardenal",
+      "Barbit"
+    ],
+    "drug_class": "Antiepileptic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "phenytoin-100",
+    "name": "Phenytoin",
+    "generic_name": "Phenytoin",
+    "strength": "100 mg",
+    "form": "tablet",
+    "aliases": [
+      "Dilantin",
+      "Eptoin",
+      "phenytoin"
+    ],
+    "drug_class": "Antiepileptic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "carbamazepine-200",
+    "name": "Carbamazepine",
+    "generic_name": "Carbamazepine",
+    "strength": "200 mg",
+    "form": "tablet",
+    "aliases": [
+      "Tegretol",
+      "Zeptol",
+      "carbamazepine"
+    ],
+    "drug_class": "Antiepileptic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "valproic-acid-200",
+    "name": "Valproic acid",
+    "generic_name": "Valproic acid",
+    "strength": "200 mg",
+    "form": "tablet",
+    "aliases": [
+      "Depakote",
+      "Valparin",
+      "valproate"
+    ],
+    "drug_class": "Antiepileptic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "levetiracetam-500",
+    "name": "Levetiracetam",
+    "generic_name": "Levetiracetam",
+    "strength": "500 mg",
+    "form": "tablet",
+    "aliases": [
+      "Keppra",
+      "Levipil",
+      "levetiracetam"
+    ],
+    "drug_class": "Antiepileptic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "lamotrigine-25",
+    "name": "Lamotrigine",
+    "generic_name": "Lamotrigine",
+    "strength": "25 mg",
+    "form": "tablet",
+    "aliases": [
+      "Lamictal",
+      "Lamitor",
+      "lamotrigine"
+    ],
+    "drug_class": "Antiepileptic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "topiramate-25",
+    "name": "Topiramate",
+    "generic_name": "Topiramate",
+    "strength": "25 mg",
+    "form": "tablet",
+    "aliases": [
+      "Topamax",
+      "Topamac",
+      "topiramate"
+    ],
+    "drug_class": "Antiepileptic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "baclofen-10",
+    "name": "Baclofen",
+    "generic_name": "Baclofen",
+    "strength": "10 mg",
+    "form": "tablet",
+    "aliases": [
+      "Lioresal",
+      "Beklo"
+    ],
+    "drug_class": "Muscle relaxant",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "tizanidine-2",
+    "name": "Tizanidine",
+    "generic_name": "Tizanidine",
+    "strength": "2 mg",
+    "form": "tablet",
+    "aliases": [
+      "Zanaflex",
+      "Tizan",
+      "tizanidine"
+    ],
+    "drug_class": "Muscle relaxant",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "thiamine-100",
+    "name": "Thiamine",
+    "generic_name": "Thiamine",
+    "strength": "100 mg",
+    "form": "tablet",
+    "aliases": [
+      "Vitamin B1",
+      "thiamine"
+    ],
+    "drug_class": "Vitamin",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "pyridoxine-10",
+    "name": "Pyridoxine",
+    "generic_name": "Pyridoxine",
+    "strength": "10 mg",
+    "form": "tablet",
+    "aliases": [
+      "Vitamin B6",
+      "pyridoxine"
+    ],
+    "drug_class": "Vitamin",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "cyanocobalamin-500-mcg",
+    "name": "Cyanocobalamin",
+    "generic_name": "Cyanocobalamin",
+    "strength": "500 mcg",
+    "form": "injection",
+    "aliases": [
+      "Vitamin B12",
+      "cyanocobalamin"
+    ],
+    "drug_class": "Vitamin",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "folic-acid-5",
+    "name": "Folic acid",
+    "generic_name": "Folic acid",
+    "strength": "5 mg",
+    "form": "tablet",
+    "aliases": [
+      "Folvite",
+      "folic acid"
+    ],
+    "drug_class": "Vitamin",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "ferrous-ascorbate-100",
+    "name": "Ferrous ascorbate",
+    "generic_name": "Ferrous ascorbate",
+    "strength": "100 mg",
+    "form": "tablet",
+    "aliases": [
+      "Orofer",
+      "ferrous ascorbate"
+    ],
+    "drug_class": "Iron supplement",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "ferrous-sulphate-200",
+    "name": "Ferrous sulphate",
+    "generic_name": "Ferrous sulphate",
+    "strength": "200 mg",
+    "form": "tablet",
+    "aliases": [
+      "Fefol",
+      "ferrous sulphate"
+    ],
+    "drug_class": "Iron supplement",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "iron-sucrose-100",
+    "name": "Iron sucrose",
+    "generic_name": "Iron sucrose",
+    "strength": "100 mg",
+    "form": "injection",
+    "aliases": [
+      "Venofer",
+      "iron sucrose"
+    ],
+    "drug_class": "Iron supplement",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "vitamin-d3-60000-iu",
+    "name": "Vitamin D3",
+    "generic_name": "Vitamin D3",
+    "strength": "60000 IU",
+    "form": "sachet",
+    "aliases": [
+      "Uprise-D3",
+      "Calcirol",
+      "cholecalciferol"
+    ],
+    "min_score": 0.85,
+    "drug_class": "Vitamin",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "calcium-carbonate-vitamin-d3-500",
+    "name": "Calcium carbonate + Vitamin D3",
+    "generic_name": "Calcium carbonate + Vitamin D3",
+    "strength": "500 mg",
+    "form": "tablet",
+    "aliases": [
+      "Calbo-D",
+      "Calcor-D",
+      "Calboral",
+      "Calboral D",
+      "Calboral DX"
+    ],
+    "drug_class": "Calcium supplement",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "calcium-carbonate-500",
+    "name": "Calcium carbonate",
+    "generic_name": "Calcium carbonate",
+    "strength": "500 mg",
+    "form": "tablet",
+    "aliases": [
+      "Caltrate",
+      "calcium carbonate"
+    ],
+    "drug_class": "Calcium supplement",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "zinc-20",
+    "name": "Zinc",
+    "generic_name": "Zinc",
+    "strength": "20 mg",
+    "form": "tablet",
+    "aliases": [
+      "Xinc",
+      "Zincovit",
+      "xinc b"
+    ],
+    "min_score": 0.85,
+    "drug_class": "Mineral supplement",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "vitamin-c-500",
+    "name": "Vitamin C",
+    "generic_name": "Vitamin C",
+    "strength": "500 mg",
+    "form": "tablet",
+    "aliases": [
+      "Ceevit",
+      "Limcee"
+    ],
+    "min_score": 0.85,
+    "drug_class": "Vitamin",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "vitamin-b-complex-1-capsule",
+    "name": "Vitamin B complex",
+    "generic_name": "Vitamin B complex",
+    "strength": "1 capsule",
+    "form": "capsule",
+    "aliases": [
+      "Neurobion",
+      "Neuro-B",
+      "neuro",
+      "neuro b"
+    ],
+    "drug_class": "Vitamin combination",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "multivitamin-1-tablet",
+    "name": "Multivitamin",
+    "generic_name": "Multivitamin",
+    "strength": "1 tablet",
+    "form": "tablet",
+    "aliases": [
+      "Supradyn",
+      "A to Z",
+      "multivitamin"
+    ],
+    "drug_class": "Vitamin combination",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "vitamin-a-10000-iu",
+    "name": "Vitamin A",
+    "generic_name": "Vitamin A",
+    "strength": "10000 IU",
+    "form": "capsule",
+    "aliases": [
+      "Aquasol A",
+      "retinol"
+    ],
+    "min_score": 0.85,
+    "drug_class": "Vitamin",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "vitamin-e-400",
+    "name": "Vitamin E",
+    "generic_name": "Vitamin E",
+    "strength": "400 mg",
+    "form": "capsule",
+    "aliases": [
+      "Evion",
+      "tocopherol"
+    ],
+    "min_score": 0.85,
+    "drug_class": "Vitamin",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "vitamin-k1-10-ml",
+    "name": "Vitamin K1",
+    "generic_name": "Vitamin K1",
+    "strength": "10 mg/ml",
+    "form": "injection",
+    "aliases": [
+      "Konakion",
+      "phytonadione"
+    ],
+    "min_score": 0.85,
+    "drug_class": "Vitamin",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "omega-3-1000",
+    "name": "Omega-3",
+    "generic_name": "Omega-3",
+    "strength": "1000 mg",
+    "form": "capsule",
+    "aliases": [
+      "Maxepa",
+      "omega 3"
+    ],
+    "min_score": 0.85,
+    "drug_class": "Fatty acid supplement",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "isotretinoin-20",
+    "name": "Isotretinoin",
+    "generic_name": "Isotretinoin",
+    "strength": "20 mg",
+    "form": "capsule",
+    "aliases": [
+      "Accutane",
+      "Sotret",
+      "isotretinoin"
+    ],
+    "drug_class": "Retinoid",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "tretinoin-0-025",
+    "name": "Tretinoin",
+    "generic_name": "Tretinoin",
+    "strength": "0.025%",
+    "form": "cream",
+    "aliases": [
+      "Retin-A",
+      "tretinoin"
+    ],
+    "drug_class": "Retinoid",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "clotrimazole-1",
+    "name": "Clotrimazole",
+    "generic_name": "Clotrimazole",
+    "strength": "1%",
+    "form": "cream",
+    "aliases": [
+      "Candid",
+      "clotrimazole"
+    ],
+    "drug_class": "Antifungal",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "ketoconazole-2",
+    "name": "Ketoconazole",
+    "generic_name": "Ketoconazole",
+    "strength": "2%",
+    "form": "shampoo",
+    "aliases": [
+      "Nizoral",
+      "ketoconazole"
+    ],
+    "drug_class": "Antifungal",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "permethrin-5",
+    "name": "Permethrin",
+    "generic_name": "Permethrin",
+    "strength": "5%",
+    "form": "cream",
+    "aliases": [
+      "Elimite",
+      "permethrin"
+    ],
+    "drug_class": "Antiparasitic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "calamine-100",
+    "name": "Calamine",
+    "generic_name": "Calamine",
+    "strength": "100%",
+    "form": "lotion",
+    "aliases": [
+      "Calamine"
+    ],
+    "drug_class": "Soothing preparation",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "mupirocin-2",
+    "name": "Mupirocin",
+    "generic_name": "Mupirocin",
+    "strength": "2%",
+    "form": "ointment",
+    "aliases": [
+      "Bactroban",
+      "mupirocin"
+    ],
+    "drug_class": "Topical antibiotic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "fusidic-acid-2",
+    "name": "Fusidic acid",
+    "generic_name": "Fusidic acid",
+    "strength": "2%",
+    "form": "cream",
+    "aliases": [
+      "Fucidin",
+      "fusidic acid"
+    ],
+    "drug_class": "Topical antibiotic",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "betamethasone-0-1",
+    "name": "Betamethasone",
+    "generic_name": "Betamethasone",
+    "strength": "0.1%",
+    "form": "cream",
+    "aliases": [
+      "Betnovate",
+      "betamethasone"
+    ],
+    "min_score": 0.85,
+    "drug_class": "Topical corticosteroid",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "hydrocortisone-1",
+    "name": "Hydrocortisone",
+    "generic_name": "Hydrocortisone",
+    "strength": "1%",
+    "form": "cream",
+    "aliases": [
+      "Locoid",
+      "hydrocortisone"
+    ],
+    "drug_class": "Topical corticosteroid",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "chloramphenicol-0-5",
+    "name": "Chloramphenicol",
+    "generic_name": "Chloramphenicol",
+    "strength": "0.5%",
+    "form": "eye drops",
+    "aliases": [
+      "Chloromycetin",
+      "chloramphenicol"
+    ],
+    "drug_class": "Antibiotic eye drops",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "ciprofloxacin-0-3",
+    "name": "Ciprofloxacin",
+    "generic_name": "Ciprofloxacin",
+    "strength": "0.3%",
+    "form": "eye drops",
+    "aliases": [
+      "Ciplox",
+      "ciprofloxacin"
+    ],
+    "drug_class": "Antibiotic eye drops",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "tobramycin-0-3",
+    "name": "Tobramycin",
+    "generic_name": "Tobramycin",
+    "strength": "0.3%",
+    "form": "eye drops",
+    "aliases": [
+      "Tobrex",
+      "tobramycin"
+    ],
+    "drug_class": "Antibiotic eye drops",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "xylometazoline-0-1",
+    "name": "Xylometazoline",
+    "generic_name": "Xylometazoline",
+    "strength": "0.1%",
+    "form": "nasal drops",
+    "aliases": [
+      "Otrivin",
+      "xylometazoline"
+    ],
+    "drug_class": "Nasal decongestant",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "oxymetazoline-0-05",
+    "name": "Oxymetazoline",
+    "generic_name": "Oxymetazoline",
+    "strength": "0.05%",
+    "form": "nasal spray",
+    "aliases": [
+      "Nasivion",
+      "oxymetazoline"
+    ],
+    "drug_class": "Nasal decongestant",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "beclomethasone-50-mcg",
+    "name": "Beclomethasone",
+    "generic_name": "Beclomethasone",
+    "strength": "50 mcg",
+    "form": "nasal spray",
+    "aliases": [
+      "Beconase",
+      "beclomethasone"
+    ],
+    "drug_class": "Corticosteroid nasal spray",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "betahistine-8",
+    "name": "Betahistine",
+    "generic_name": "Betahistine",
+    "strength": "8 mg",
+    "form": "tablet",
+    "aliases": [
+      "Vertin",
+      "betahistine"
+    ],
+    "drug_class": "Antivertigo",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "cinnarizine-25",
+    "name": "Cinnarizine",
+    "generic_name": "Cinnarizine",
+    "strength": "25 mg",
+    "form": "tablet",
+    "aliases": [
+      "Stugeron",
+      "cinnarizine"
+    ],
+    "drug_class": "Antivertigo",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "allopurinol-100",
+    "name": "Allopurinol",
+    "generic_name": "Allopurinol",
+    "strength": "100 mg",
+    "form": "tablet",
+    "aliases": [
+      "Zyloric",
+      "allopurinol"
+    ],
+    "drug_class": "Xanthine oxidase inhibitor",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "febuxostat-40",
+    "name": "Febuxostat",
+    "generic_name": "Febuxostat",
+    "strength": "40 mg",
+    "form": "tablet",
+    "aliases": [
+      "Feburic",
+      "febuxostat"
+    ],
+    "drug_class": "Xanthine oxidase inhibitor",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "colchicine-0-5",
+    "name": "Colchicine",
+    "generic_name": "Colchicine",
+    "strength": "0.5 mg",
+    "form": "tablet",
+    "aliases": [
+      "Colcrys",
+      "colchicine"
+    ],
+    "drug_class": "Anti-gout",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "methotrexate-2-5",
+    "name": "Methotrexate",
+    "generic_name": "Methotrexate",
+    "strength": "2.5 mg",
+    "form": "tablet",
+    "aliases": [
+      "Folitrax",
+      "Methotrex",
+      "methotrexate"
+    ],
+    "drug_class": "DMARD",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "leflunomide-10",
+    "name": "Leflunomide",
+    "generic_name": "Leflunomide",
+    "strength": "10 mg",
+    "form": "tablet",
+    "aliases": [
+      "Arava",
+      "leflunomide"
+    ],
+    "drug_class": "DMARD",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "azathioprine-50",
+    "name": "Azathioprine",
+    "generic_name": "Azathioprine",
+    "strength": "50 mg",
+    "form": "tablet",
+    "aliases": [
+      "Imuran",
+      "Azoran",
+      "azathioprine"
+    ],
+    "drug_class": "Immunosuppressant",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
+  },
+  {
+    "id": "mycophenolate-500",
+    "name": "Mycophenolate",
+    "generic_name": "Mycophenolate",
+    "strength": "500 mg",
+    "form": "tablet",
+    "aliases": [
+      "Cellcept",
+      "mycophenolate"
+    ],
+    "drug_class": "Immunosuppressant",
+    "source": "Manual development seed; not clinician-verified",
+    "verified": false
   }
 ]

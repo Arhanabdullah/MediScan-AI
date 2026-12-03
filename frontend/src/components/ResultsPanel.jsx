@@ -134,6 +134,13 @@ function ResultsPanel({ result, error, status, verification, onUpdateMedicine, o
                   <p className="notice notice--warning">Not recognised – please verify</p>
                 )}
 
+                {!isUnverified(medicine) && medicine.verified === false && (
+                  <p className="medicine-card__catalogue">
+                    Catalogue entry not yet reviewed by a pharmacist. Verify against a current
+                    formulary before use.
+                  </p>
+                )}
+
                 <label className="field field--full">
                   <span>Medicine name</span>
                   <input

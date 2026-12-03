@@ -9,7 +9,7 @@ from __future__ import annotations
 from typing import Any
 
 from .json_repo import JsonMedicineRepository
-from .loader import export_to_json, load_from_csv, load_from_json
+from .loader import export_to_csv, export_to_json, load_from_csv, load_from_json
 from .matcher import MATCHING, match_entities, match_medicine, normalize, phonetic_key
 from .models import Medicine
 from .provider import build_repository, get_repository, set_repository
@@ -36,6 +36,7 @@ __all__ = [
     "MedicineRepository",
     "SqlMedicineRepository",
     "build_repository",
+    "export_to_csv",
     "export_to_json",
     "get_repository",
     "load_from_csv",
