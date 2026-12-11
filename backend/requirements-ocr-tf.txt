@@ -1,0 +1,7 @@
+# Optional TensorFlow dependency for the CNN-RNN-CTC OCR engine.
+# Keep this out of requirements.txt so the default API/CI install stays light.
+# The engine is lazily imported and fails safe ("cnn_rnn_ctc-unavailable")
+# when TensorFlow or a trained artifact is absent. Requires a supported
+# Python version; install a CPU-only wheel if you do not need GPU support.
+-r requirements.txt
+tensorflow>=2.16,<3

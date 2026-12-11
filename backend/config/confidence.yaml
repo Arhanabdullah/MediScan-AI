@@ -20,6 +20,11 @@ ocr_scores:
   paddleocr: 0.92
   # Synthetic handwriting classifier; adjust after real labelled evaluation.
   handwriting: 0.7
+  # Optional CNN-RNN-CTC full-image OCR. Conservative until a locally trained
+  # artifact is evaluated on labelled data; adjust after measurement.
+  cnn_rnn_ctc: 0.8
+  cnn_rnn_ctc-error: 0.25
+  cnn_rnn_ctc-unavailable: 0.2
   # Optional vision-LLM transcription. Deliberately below typed OCR until a
   # provider/model has been evaluated on labelled data; hallucination is possible.
   vision_llm: 0.8

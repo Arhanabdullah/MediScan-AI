@@ -45,6 +45,7 @@ def get_trained_model_info() -> dict[str, Any]:
     )
 
     # Imported lazily to avoid a module cycle through the OCR registry.
+    from app.services.ocr import OCRRegistry
     from app.services.ocr.vision_llm import get_vision_llm_status
 
     vision_status = get_vision_llm_status()
@@ -68,10 +69,33 @@ def get_trained_model_info() -> dict[str, Any]:
         )
     )
 
+    cnn_engine = OCRRegistry.get("cnn_rnn_ctc")
+    cnn_model_path = getattr(cnn_engine, "model_path", None)
+    cnn_metadata = _read_metadata(str(cnn_model_path / "metadata.json")) if cnn_model_path else {}
+    try:
+        cnn_available = bool(cnn_engine.available()) if cnn_engine is not None else False
+    except Exception:  # optional dependency / artifact problems must not break status
+        cnn_available = False
+    cnn_artifacts_present = bool(cnn_model_path is not None and cnn_model_path.exists())
+
     return {
         "trained_model": trained,
         "artifacts_present": artifacts_present,
         "models": {
+            "cnn_rnn_ctc": {
+                "name": cnn_metadata.get("name", "cnn-rnn-ctc-ocr"),
+                "version": cnn_metadata.get("version", "untrained"),
+                "enabled": bool(getattr(cnn_engine, "enabled", False)),
+                "available": cnn_available,
+                "method": cnn_metadata.get("method", "not trained"),
+                "charset": cnn_metadata.get("charset", ""),
+                "num_classes": cnn_metadata.get("num_classes"),
+                "artifacts_present": cnn_artifacts_present,
+                "metrics": cnn_metadata.get("metrics", {}),
+                "note": cnn_metadata.get(
+                    "note", "Optional CNN-RNN-CTC OCR; no trained artifact is loaded."
+                ),
+            },
             "handwriting_medicine": handwriting_info,
             "medicine_corrector": corrector_info,
             "ner": {

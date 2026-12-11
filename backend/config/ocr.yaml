@@ -28,6 +28,23 @@ engines:
   # hosted providers receive the image (possible PHI). Set enabled: true and put
   # the API key in the environment variable below - never in this file.
   # provider: openai_compatible | ollama
+  # Optional CNN-RNN-CTC full-image OCR (ported TensorFlow model). Off by
+  # default; requires optional TensorFlow (requirements-ocr-tf.txt) AND a
+  # locally trained artifact (scripts/train_cnn_rnn_ctc.py). Fails safe with
+  # "cnn_rnn_ctc-unavailable". Not a clinical accuracy claim; keep user
+  # verification. Charset defaults to the trained artifact's charset.json.
+  cnn_rnn_ctc:
+    enabled: false
+    priority: 5
+    preferred_preprocess: enhanced
+    model_path: data/models/cnn_rnn_ctc
+    # charset: "0123456789+-*()"   # default artifact charset; override only if needed
+    image_height: 60
+    image_width: 240
+    max_stepsize: 128
+    num_hidden: 256
+    ctc_decode: beam_search   # beam_search | greedy
+    beam_width: 100
   vision_llm:
     enabled: false
     priority: 4

@@ -16,6 +16,7 @@ from app.services.protocols import OCREngine, OCRResult
 from config.loader import load_ocr_config
 
 from .base import BaseOCREngine
+from .cnn_rnn_ctc import CNNRNNCTCEngine
 from .demo import DemoEngine
 from .easyocr import EasyOCREngine
 from .handwriting import HandwritingEngine
@@ -25,6 +26,7 @@ from .vision_llm import VisionLLMEngine
 
 __all__ = [
     "BaseOCREngine",
+    "CNNRNNCTCEngine",
     "DemoEngine",
     "EasyOCREngine",
     "HandwritingEngine",
@@ -77,6 +79,7 @@ _ENGINE_TYPES: dict[str, type[BaseOCREngine]] = {
     "paddleocr": PaddleOCREngine,
     "handwriting": HandwritingEngine,
     "vision_llm": VisionLLMEngine,
+    "cnn_rnn_ctc": CNNRNNCTCEngine,
     "demo": DemoEngine,
 }
 
@@ -85,11 +88,12 @@ def _register_configured() -> None:
     configured = load_ocr_config()["engines"]
     for name, options in configured.items():
         engine_type = _ENGINE_TYPES.get(name)
-        # Handwriting and the vision LLM are always registered so an explicit
-        # OCR_BACKEND selection reports "unavailable" clearly instead of silently
-        # falling back to demo.
+        # Handwriting, the vision LLM and CNN-RNN-CTC are always registered so
+        # an explicit OCR_BACKEND selection reports "unavailable" clearly
+        # instead of silently falling back to demo.
         if engine_type is not None and (
-            name in {"handwriting", "vision_llm"} or options.get("enabled", True)
+            name in {"handwriting", "vision_llm", "cnn_rnn_ctc"}
+            or options.get("enabled", True)
         ):
             OCRRegistry.register(name, engine_type(**options))
 

@@ -156,6 +156,7 @@ def test_model_info_exposes_trained_model_status() -> None:
     payload = response.json()
     assert "trained_models" in payload
     assert set(payload["trained_models"]) == {
+        "cnn_rnn_ctc",
         "handwriting_medicine",
         "medicine_corrector",
         "ner",

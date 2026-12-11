@@ -151,6 +151,7 @@ Potential OCR technologies include:
 - **Tesseract**
 - **EasyOCR**
 - **PaddleOCR**
+- **CNN-RNN-CTC** (optional, locally trained TensorFlow OCR; see `MODEL.md` + `backend/scripts/train_cnn_rnn_ctc.py`)
 
 #### Optional vision-LLM OCR (disabled by default)
 

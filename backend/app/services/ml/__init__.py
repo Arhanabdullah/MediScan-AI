@@ -11,6 +11,12 @@ from .handwriting_classifier import (
     resolve_classifier_settings,
     set_handwriting_classifier,
 )
+from .cnn_rnn_ctc import (
+    DEFAULT_CHARSET as CNN_RNN_CTC_DEFAULT_CHARSET,
+    build_charset,
+    build_cnn_rnn_ctc_model,
+    tensorflow_available,
+)
 from .handwriting_cnn import (
     TorchHandwritingClassifier,
     load_torch_classifier,
@@ -25,10 +31,13 @@ from .medicine_corrector import (
 from .status import get_trained_model_info
 
 __all__ = [
+    "CNN_RNN_CTC_DEFAULT_CHARSET",
     "HandwritingClassifier",
     "HandwritingMedicineClassifier",
     "MedicineCorrector",
     "TorchHandwritingClassifier",
+    "build_charset",
+    "build_cnn_rnn_ctc_model",
     "get_handwriting_classifier",
     "get_medicine_corrector",
     "get_trained_model_info",
@@ -39,5 +48,6 @@ __all__ = [
     "resolve_classifier_settings",
     "set_handwriting_classifier",
     "set_medicine_corrector",
+    "tensorflow_available",
     "torch_available",
 ]
