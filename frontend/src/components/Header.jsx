@@ -2,9 +2,12 @@ function Header() {
   return (
     <header className="site-header">
       <div className="brand">
-        <span className="brand__mark">MS</span>
+        <span className="brand__mark">+</span>
         <span className="brand__text">
-          MediScan<span>AI</span>
+          <span>
+            MediScan<span>AI</span>
+          </span>
+          <small className="brand__sub">Prescription Scanner</small>
         </span>
       </div>
       <div className="header-meta">

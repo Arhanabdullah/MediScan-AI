@@ -37,7 +37,7 @@ function ResultsPanel({ result, error, status, verification, onUpdateMedicine, o
     return (
       <section className="panel results-panel">
         <div className="state">
-          <div className="state__icon state__icon--muted">MS</div>
+          <div className="state__icon state__icon--muted">+</div>
           <h2>Results will appear here</h2>
           <p>Upload a prescription image and run the extraction pipeline to see detected medicines.</p>
           <ol className="pipeline-list">

@@ -173,11 +173,20 @@ function App() {
         <section className="hero">
           <div className="hero__copy">
             <span className="eyebrow">ML · DL · CV · OCR · NLP</span>
-            <h1>Digitize prescriptions into structured medicine data.</h1>
+            <h1>
+              Digitize prescriptions into <span className="hero__accent">structured medicine data.</span>
+            </h1>
             <p>
               Upload a prescription image to run preprocessing, OCR, entity extraction, fuzzy medicine
               matching, confidence scoring, and user verification.
             </p>
+            <div className="hero__pills">
+              <span className="hero-pill">Handwriting OCR</span>
+              <span className="hero-pill">Entity extraction</span>
+              <span className="hero-pill">Fuzzy matching</span>
+              <span className="hero-pill">Confidence scoring</span>
+              <span className="hero-pill">User verification</span>
+            </div>
           </div>
           <div className="hero__stats">
             <div>

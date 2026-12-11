@@ -74,7 +74,7 @@ function UploadPanel({
           </div>
         ) : (
           <div className="dropzone__empty">
-            <div className="dropzone__icon">+</div>
+            <div className="dropzone__icon">↑</div>
             <strong>Drag and drop an image here</strong>
             <span>PNG, JPEG, WEBP, BMP, or TIFF up to 10 MB</span>
             <div className="dropzone__actions">
@@ -97,6 +97,7 @@ function UploadPanel({
       >
         {busy ? "Analyzing image..." : "Analyze prescription"}
       </button>
+      <p className="hint">PNG, JPEG, WEBP, BMP or TIFF · up to 10 MB</p>
     </section>
   );
 }
